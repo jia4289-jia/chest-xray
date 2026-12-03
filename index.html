@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>胸部 X 光 PA 擺位練習｜臨床小遊戲</title>
+<meta name="description" content="手機也能玩的放射臨床小遊戲：一步步完成一張合格的胸部 PA X 光。">
+<meta property="og:title" content="胸部 X 光 PA 擺位練習｜臨床小遊戲">
+<meta property="og:description" content="手機也能玩的放射臨床小遊戲：一步步完成一張合格的胸部 PA X 光。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 與「肝臟血流大冒險」同一套設計：左側示意圖是遊戲盤，右側是吉祥物＋操作面板；手機上下堆疊。 */
+:root{
+  --bg:#F3F5F4; --paper:#FFFFFF; --ink:#1A2421; --muted:#5D6B66; --line:#D5DDDA;
+  --accent:#0F7A6C; --accent-soft:#DDF0EC;
+  --skin:#E8B996; --skin-d:#C98F6B; --hair:#3A2A22; --shirt:#E07A5F; --jeans:#4A6FA5; --gown:#9CC9E6; --gown-d:#6FA7CC;
+  --ir:#2F4858; --ir-soft:#DCE6EC; --bone:#F2B705; --lung:#8DB8FF; --field:#F7C843;
+  --ok:#1C8A4A; --bad:#C62E2E; --hl:#F2B705; --lungpink:#F29C9C;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1513; --paper:#18211E; --ink:#E6EEEB; --muted:#9AABA5; --line:#2D3A36;
+  --accent:#3CC2AE; --accent-soft:#16332E; --ir:#9FB8C8; --ir-soft:#22303A;
+  --ok:#4CC27D; --bad:#F06363; --hl:#F7C843; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1513; --paper:#18211E; --ink:#E6EEEB; --muted:#9AABA5; --line:#2D3A36;
+  --accent:#3CC2AE; --accent-soft:#16332E; --ir:#9FB8C8; --ir-soft:#22303A;
+  --ok:#4CC27D; --bad:#F06363; --hl:#F7C843; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-weight:900;font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:.02em;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+.scorepill{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;font-weight:700}
+.scorepill b{font-family:var(--f-mono);font-size:20px;font-weight:500;background:var(--accent);color:var(--paper);border-radius:999px;padding:1px 14px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.scorepill b.pop{animation:pop .45s ease}
+@keyframes pop{40%{transform:scale(1.25)}}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
+.steps li{font-size:13px;border:1px dashed var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);background:var(--paper)}
+.steps li.done{border-style:solid;border-color:var(--ok);color:var(--ok);font-weight:700}
+.steps li.now{border-style:solid;border-color:var(--hl);color:var(--ink);font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--hl) 25%,transparent)}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:1fr}}
+.plate{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;position:relative}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.sp{display:none}.sp.on{display:flex;flex-direction:column;gap:14px}
+.plate .sp.on{display:block}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:0}
+.panel h2{font-size:22px;margin:0;line-height:1.3;text-wrap:balance}
+.panel p{margin:0}
+.tip{font-size:13px;color:var(--muted);margin:8px 2px 0}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--paper);font-weight:700}
+.chip i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--paper);font-weight:700;padding:10px 18px;border-radius:10px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.big{font-size:17px;padding:12px 24px;border-radius:999px}
+.btn:disabled{cursor:not-allowed;background:var(--line);border-color:var(--line);color:var(--muted)}
+.btn:not(:disabled):hover{filter:brightness(1.08)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hint{font-size:13px;color:var(--muted)}
+.btn:not(:disabled)+.hint{display:none}
+.fb{border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid var(--line)}
+.fb:empty{display:none}
+.fb.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--paper))}
+.fb.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--paper))}
+.fb ul{margin:6px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.fb li{padding-left:24px;position:relative}
+.fb li::before{position:absolute;left:0;top:0;font-weight:900}
+.fb li.pass::before{content:"✓";color:var(--ok)}.fb li.fail::before{content:"✗";color:var(--bad)}
+.fb li.fail b{color:var(--bad)}.fb li.pass b{color:var(--ok)}
+.meter{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;gap:10px}
+.meter>span:first-child{min-width:5.5em}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;flex:1}
+.bar span{display:block;height:100%;background:var(--accent);transition:width .5s}
+.checks{display:flex;flex-direction:column;gap:8px}
+.check{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.check .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+#ckMetal:not(.done) .dot,#ckGown:not(.done) .dot{color:transparent}.check.done{border-color:var(--ok)}.check.done .dot{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+/* mascot 肺寶 */
+.mascot{display:flex;align-items:center;gap:10px}
+.mascot svg{width:86px;flex:none;overflow:visible}
+.bubble{position:relative;background:var(--accent-soft);border-radius:16px;padding:9px 13px;font-size:14px;font-weight:500;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:var(--accent-soft);border-left:0}
+@keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.06)}60%{transform:translateY(0) scale(1.06,.94)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-5deg)}75%{transform:translateX(5px) rotate(5deg)}}
+@keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#mascot.bounce{animation:bounce .55s ease 2}
+#mascot.shake{animation:shake .22s ease 3}
+#mascotBody{animation:idle 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 60%}
+#mascotLungs{transform-box:fill-box;transform-origin:50% 40%;transition:transform .25s}
+/* level 1 */
+.hot{cursor:pointer}
+.hot .ring{fill:none;stroke:var(--hl);stroke-width:3;opacity:.0;animation:ring 1.8s ease-out infinite}
+.hot:hover .ring,.hot:focus-visible .ring{opacity:1;animation:none}
+.hot:focus{outline:none}.hot:focus-visible .tag rect{stroke:var(--hl);stroke-width:3}
+@keyframes ring{0%{opacity:.9;r:12}100%{opacity:0;r:30}}
+.hot .tag rect{fill:var(--paper);stroke:var(--ink);stroke-width:1.4}
+.hot .tag text{font-size:12.5px;font-weight:700;fill:var(--ink)}
+.hot.gone{pointer-events:none}
+.hot.gone .art{opacity:0;transition:opacity .5s}.hot.gone .ring{display:none}
+.hot.gone .tag{opacity:0;transition:opacity .6s}
+.hot.nope{cursor:default}.hot.nope .ring{display:none}
+.hot.nope .tag rect{fill:var(--bg);stroke:var(--muted);stroke-dasharray:3 3}.hot.nope .tag text{fill:var(--muted)}
+.hot.wiggle{animation:wiggle .22s 3}
+@keyframes wiggle{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.tray{display:flex;flex-wrap:wrap;gap:6px;min-height:30px;border:1px dashed var(--line);border-radius:10px;padding:6px}
+.tray:empty::before{content:"（拿掉的物品會放在這裡）";font-size:13px;color:var(--muted);padding:2px 4px}
+.tray span{font-size:13px;background:var(--accent-soft);border-radius:999px;padding:2px 10px;font-weight:700;animation:pop .4s ease}
+.lbl{font-size:12.5px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;pointer-events:none}
+.lbl.m{fill:var(--muted);font-weight:500}
+/* level 2 */
+.views{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;align-items:end}
+.views figure{margin:0}.views figcaption{text-align:center;font-size:13px;color:var(--muted);font-weight:700}
+.opt{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px;align-items:center}
+.opt>span{font-size:13.5px;font-weight:700}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;font-weight:700;color:var(--muted);padding:7px 6px;border-radius:9px;cursor:pointer;font-size:13.5px;line-height:1.3;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button:disabled{cursor:default}
+.opt.okrow .seg{box-shadow:inset 0 0 0 2px var(--ok)}.opt.badrow .seg{box-shadow:inset 0 0 0 2px var(--bad)}
+.flash{animation:flashring .8s ease-out forwards;pointer-events:none}
+@keyframes flashring{from{opacity:1;r:14}to{opacity:0;r:48}}
+.badmark{fill:none;stroke:var(--bad);stroke-width:3;stroke-dasharray:6 4;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* level 3 */
+#paramSvg{touch-action:pan-y;cursor:crosshair}
+.handle{cursor:grab;touch-action:none}.handle:active{cursor:grabbing}
+.handle .hv{fill:var(--field);stroke:var(--ink);stroke-width:2.5}
+.handle .hh{fill:transparent}
+.handle:hover .hv{stroke:var(--hl);stroke-width:4}
+.sidbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sidbox label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.sidbox output{font-family:var(--f-mono);font-size:24px;color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:30px;touch-action:pan-x}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.ticks b{color:var(--accent)}
+/* level 4 */
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:500}
+.opts button .k{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--paper);border:1px solid var(--line);font-weight:900;font-size:13px;flex:none}
+.opts button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.opts button[aria-pressed="true"] .k{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.opts button:disabled{cursor:default}
+.wave{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.cap{font-size:12px;fill:var(--muted);text-anchor:middle}
+.mk circle{fill:var(--paper);stroke:var(--ink);stroke-width:2}.mk text{font-size:12px;font-weight:900;text-anchor:middle;fill:var(--ink)}
+.mk.sel circle{fill:var(--hl);stroke:var(--ink)}
+/* level 5 */
+.tube .rotor{transform-box:fill-box;transform-origin:center}
+.tube.ready .rotor{animation:spin .35s linear infinite}
+.lamp{fill:#7d8a86}.lamp.ready{fill:#F2B705}.lamp.on{fill:#ff4d4d}
+.beam{opacity:0}.beam.on{animation:beam .5s ease-out}
+@keyframes beam{0%{opacity:.85}100%{opacity:0}}
+/* result */
+.xwrap{position:relative;background:#000;border-radius:10px;overflow:hidden}
+.xwrap svg{max-height:74vh;margin:auto}
+#xFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.ann text{font-size:12px;font-weight:700;fill:#ff6b6b;paint-order:stroke;stroke:#000;stroke-width:4px}
+.ann .ae{fill:none;stroke:#ff6b6b;stroke-width:2.5;stroke-dasharray:6 4}.ann .bd circle{fill:#ff5c5c;stroke:#000;stroke-width:1.5}.ann .bd text{fill:#fff;stroke:none;font-size:13px;font-weight:900;text-anchor:middle}
+.acard .num,.num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bad);color:#fff;font-size:12px;font-weight:900;margin-right:6px;vertical-align:1px}
+.rib-n{font-size:11px;font-weight:700;fill:#F7C843;paint-order:stroke;stroke:#000;stroke-width:3px;font-family:var(--f-mono)}
+.big{font-family:var(--f-mono);font-size:40px;font-weight:500;line-height:1}
+.big small{font-size:16px;color:var(--muted)}
+.verdict{display:inline-block;font-weight:900;border-radius:999px;padding:3px 14px;font-size:14px}
+.verdict.ok{background:var(--ok);color:var(--paper)}.verdict.mid{background:var(--hl);color:#1A2421}.verdict.bad{background:var(--bad);color:var(--paper)}
+.acard{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+.acard b{display:block}
+.acard.ok{border-left-color:var(--ok)}.acard.ok b{color:var(--ok)}
+.acard.bad{border-left-color:var(--bad)}.acard.bad b{color:var(--bad)}
+.acard span{color:var(--muted);font-size:13px}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.fx i{position:absolute;width:10px;height:10px;border-radius:2px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+@media (max-width:860px){
+  .act{position:sticky;bottom:0;background:var(--paper);padding:10px 0 max(6px,env(safe-area-inset-bottom));margin-bottom:-6px;border-top:1px solid var(--line);z-index:5}
+}
+@media (max-width:520px){.views{grid-template-columns:1fr 1fr;gap:4px}.opt{grid-template-columns:1fr}.panel{padding:14px}.mascot svg{width:70px}}
+/* 手機：關卡進行中，示意圖固定在畫面上方並盡量放大，調整下方選項時一直看得到圖的變化 */
+.zoomBtn{display:none}
+@media (max-width:860px){
+  .plate:has(.sp.on[data-s^="level"]){position:sticky;top:0;z-index:6;max-height:72vh;overflow-y:auto;padding:4px;margin:0 -10px;border-radius:0 0 12px 12px;box-shadow:0 8px 16px -10px rgba(0,0,0,.45)}
+  .plate:has(.sp.on[data-s^="level"]) svg{max-height:52vh}
+  .plate:has(.sp.on[data-s^="level"]) .legend{margin-bottom:2px}
+  .plate:has(.sp.on[data-s^="level"]) .chip{padding:2px 10px;font-size:12px}
+  .plate:has(.sp.on[data-s^="level"]) .tip{font-size:12px;line-height:1.45;margin:2px 4px 0}
+  .plate:has(.sp.on[data-s^="level"]) .views figcaption{font-size:12px}
+  .plate:has(.sp.on[data-s^="level"]) .zoomBtn{display:block;position:absolute;right:8px;top:8px;z-index:2;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;opacity:.92;cursor:pointer}
+  .plate.big:has(.sp.on[data-s^="level"]){max-height:94vh}
+  .plate.big:has(.sp.on[data-s^="level"]) svg{max-height:86vh}
+}
+@media (prefers-reduced-motion:reduce){#mascot.bounce,#mascot.shake,#mascotBody,.hot .ring,.badmark,.tube.ready .rotor{animation:none}}
+</style>
+</head>
+<body>
+<!-- ===== 公開試玩版：只記匿名遊玩次數（遊戲名稱、模式、開始/完成、時間），不收個資、不問問卷 ===== -->
+<script>
+(function(){
+  var LOG='https://script.google.com/macros/s/AKfycbxZzQz_KNlVpwOKMqTmk3vGvdu4c21h3BqlWrpe_oaF3noAR0uWQKXmO8XWeF9Tr00W-g/exec';
+  var G='胸部 X 光 PA 擺位練習';
+  function log(mode,ev){try{fetch(LOG,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:G,mode:String(mode||''),ev:ev})}).catch(function(){})}catch(e){}}
+  window.GT={start:function(m){log(m,'開始')},finish:function(m){log(m,'完成')},askNow:function(){return false}};
+})();
+</script>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>胸部 X 光 PA 擺位練習</h1>
+      <p class="sub">你是放射師：病人準備 → 擺位 → 參數 → 呼吸口令 → 曝射，拍出一張合格的胸部 PA 片</p>
+    </div>
+    <div class="scorepill" aria-live="polite">得分 <b id="score">0</b></div>
+  </header>
+  <ol class="steps" id="steps" aria-label="關卡進度">
+    <li data-for="level1">① 病人準備</li><li data-for="level2">② 擺位</li><li data-for="level3">③ 參數</li><li data-for="level4">④ 呼吸口令</li><li data-for="level5">⑤ 曝射</li><li data-for="result">影像評估</li>
+  </ol>
+
+  <div class="main">
+    <section class="plate" aria-label="遊戲示意圖">
+      <!-- START -->
+      <div class="sp" data-s="start">
+        <svg viewBox="0 0 640 400" role="img" aria-label="X 光室示意圖：X 光管、站立攝影架與病人">
+          <rect x="0" y="0" width="640" height="400" rx="10" fill="var(--bg)"/>
+          <rect x="0" y="340" width="640" height="60" fill="var(--line)" opacity=".5"/>
+          <rect x="40" y="20" width="560" height="10" rx="5" fill="var(--muted)" opacity=".5"/>
+          <rect x="132" y="28" width="14" height="110" fill="var(--muted)" opacity=".7"/>
+          <g transform="translate(140 160)"><rect x="-46" y="-26" width="92" height="52" rx="16" fill="var(--ir)"/><rect x="38" y="-16" width="22" height="32" rx="4" fill="var(--muted)"/><circle cx="-8" cy="0" r="12" fill="var(--paper)" opacity=".3"/></g>
+          <path d="M200 160 L470 110 L470 250 Z" fill="var(--field)" opacity=".18"/>
+          <path d="M200 160 H470" stroke="var(--field)" stroke-width="2" stroke-dasharray="6 6"/>
+          <rect x="470" y="70" width="26" height="230" rx="6" fill="var(--ir)"/><rect x="478" y="300" width="10" height="40" fill="var(--muted)"/><rect x="455" y="336" width="56" height="8" rx="4" fill="var(--muted)"/>
+          <text class="lbl" x="483" y="62" text-anchor="middle">IR</text><text class="lbl" x="140" y="210" text-anchor="middle">X 光管</text>
+          <g transform="translate(440 0)">
+            <circle cx="0" cy="110" r="22" fill="var(--skin)"/><path d="M-20 102 Q-6 82 16 96 Q22 108 18 116 Q-2 100 -20 110 Z" fill="var(--hair)"/>
+            <path d="M-26 140 Q0 128 22 140 L24 250 L-30 250 Z" fill="var(--gown)"/>
+            <path d="M-20 145 Q-48 190 -26 220" stroke="var(--skin)" stroke-width="12" fill="none" stroke-linecap="round"/>
+            <rect x="-26" y="248" width="20" height="92" rx="8" fill="var(--jeans)"/><rect x="-2" y="248" width="20" height="92" rx="8" fill="var(--jeans)"/>
+          </g>
+          <text class="lbl m" x="320" y="385" text-anchor="middle">SID 180 cm · 病人面向 IR · 中心線垂直入射</text>
+        </svg>
+      </div>
+      <!-- LEVEL 1 -->
+      <div class="sp" data-s="level1">
+        <div class="legend"><button class="chip" id="rangeChip" aria-pressed="false"><i style="background:var(--field);opacity:.6"></i>顯示胸部攝影範圍</button></div>
+        <svg id="prepSvg" viewBox="0 0 360 440" role="group" aria-label="病人正面示意圖，可點選身上的物品"></svg>
+        <p class="tip">點病人身上的物品。只有落在胸部攝影範圍內、會擋到影像的才需要拿掉。</p>
+      </div>
+      <!-- LEVEL 2 -->
+      <div class="sp" data-s="level2">
+        <div class="views">
+          <figure><svg id="rearSvg" viewBox="0 0 360 440" role="img" aria-label="從 X 光管方向看的病人與 IR"></svg><figcaption>從 X 光管方向看</figcaption></figure>
+          <figure><svg id="sideSvg" viewBox="0 0 220 300" role="img" aria-label="側面看的病人與 IR"></svg><figcaption>側面看</figcaption></figure>
+        </div>
+        <p class="tip">藍色虛線是肺野、橘色是肩胛骨。肩胛骨要移出肺野，下巴與肩膀也不能擋到肺尖。</p>
+      </div>
+      <!-- LEVEL 3 -->
+      <div class="sp" data-s="level3">
+        <div class="legend"><span class="chip" style="cursor:default">① 點圖放中心點 <b style="color:var(--bad)">✛</b></span><span class="chip" style="cursor:default">② 拖四角黃點調照野</span></div>
+        <svg id="paramSvg" viewBox="0 0 360 440" role="img" aria-label="病人背面示意圖；點選中心線位置並拖動照野四角">
+          <rect x="25" y="35" width="310" height="370" rx="12" fill="var(--ir-soft)" stroke="var(--ir)" stroke-width="2"/>
+          <path d="M180 43V399" stroke="var(--ir)" stroke-dasharray="5 7" opacity=".5"/>
+          <path d="M138 68 Q180 84 222 68 Q262 84 270 122 L248 345 Q180 372 112 345 L90 122 Q98 84 138 68 Z" fill="var(--skin)" opacity=".55"/>
+          <path d="M147 118 Q105 112 102 193 Q104 290 106 323 Q140 312 172 318 Q177 260 177 180 Q177 138 147 118 M213 118 Q255 112 258 193 Q256 290 254 323 Q220 312 188 318 Q183 260 183 180 Q183 138 213 118" fill="var(--lung)" opacity=".45" stroke="var(--lung)" stroke-width="1.5"/>
+          <g id="paramRibs" fill="none" stroke="var(--muted)" stroke-width="2" opacity=".35"></g>
+          <path d="M150 112 L104 128 L128 214 Z M210 112 L256 128 L232 214 Z" fill="#F2B705" fill-opacity=".25" stroke="#E0A000" stroke-width="2.5" stroke-linejoin="round"/>
+          <g id="paramSpine"></g>
+          <path d="M96 216H264" stroke="#E0A000" stroke-dasharray="4 5" stroke-width="1.5"/>
+          <text class="lbl" x="268" y="220" font-size="11">肩胛骨下角≈T7</text>
+          <rect id="fieldRect" x="116" y="145" width="128" height="150" fill="var(--field)" fill-opacity=".22" stroke="#D49A00" stroke-width="2.5" stroke-dasharray="8 5"/>
+          <g id="centerMarker" pointer-events="none"><circle r="13" fill="none" stroke="var(--bad)" stroke-width="2.5"/><path d="M-20 0H20M0 -20V20" stroke="var(--bad)" stroke-width="2.5"/><circle r="3" fill="var(--bad)"/></g>
+          <g id="fieldHandles"></g>
+        </svg>
+        <p class="tip">照野需限縮到兩側肺野，包含肺尖與兩側肋膈角。中心點放在 T7（約肩胛骨下角高度）。</p>
+      </div>
+      <!-- LEVEL 4 -->
+      <div class="sp" data-s="level4">
+        <svg id="breathSvg" viewBox="0 0 600 300" role="img" aria-label="呼吸曲線：平靜呼吸、第一次深吸氣、吐氣、第二次深吸氣後閉氣">
+          <rect x="0" y="0" width="600" height="300" rx="10" fill="var(--bg)"/>
+          <text class="cap" x="22" y="30" text-anchor="start" style="text-anchor:start">肺容積 ↑</text>
+          <line x1="20" y1="240" x2="585" y2="240" stroke="var(--line)" stroke-width="2"/>
+          <text class="cap" x="580" y="262" style="text-anchor:end">時間 →</text>
+          <rect x="430" y="40" width="140" height="190" rx="8" fill="var(--accent-soft)"/>
+          <text class="cap" x="500" y="222" style="font-weight:700;fill:var(--accent)">閉氣</text>
+          <path id="wave" class="wave" d="M20 170 C40 150 60 150 80 170 C100 190 120 190 140 170 C165 130 190 74 222 66 C252 70 272 178 300 194 C328 206 352 120 380 84 C396 66 410 60 430 60 L570 60"/>
+          <text class="cap" x="80" y="290">平靜呼吸</text><text class="cap" x="205" y="290">第一次深吸氣</text><text class="cap" x="300" y="290">吐氣</text><text class="cap" x="385" y="290">第二次深吸氣</text>
+          <g id="breathMarks"></g>
+          <circle id="breathDot" r="9" fill="var(--hl)" stroke="var(--ink)" stroke-width="2" cx="20" cy="170"/>
+        </svg>
+        <p class="tip">按右邊的口令選項，黃點會沿著呼吸曲線跑到那個時間點曝射。</p>
+      </div>
+      <!-- LEVEL 5 -->
+      <div class="sp" data-s="level5">
+        <svg id="roomSvg" viewBox="0 0 600 360" role="img" aria-label="曝射示意圖">
+          <rect width="600" height="360" rx="10" fill="var(--bg)"/>
+          <rect x="0" y="310" width="600" height="50" fill="var(--line)" opacity=".5"/>
+          <rect x="40" y="16" width="400" height="10" rx="5" fill="var(--muted)" opacity=".5"/>
+          <rect x="114" y="24" width="14" height="110" fill="var(--muted)" opacity=".7"/>
+          <g class="tube" id="tube" transform="translate(120 160)"><rect x="-50" y="-28" width="100" height="56" rx="18" fill="var(--ir)"/><circle class="rotor" r="16" fill="none" stroke="var(--paper)" stroke-width="4" stroke-dasharray="14 6" opacity=".7"/><rect x="44" y="-18" width="22" height="36" rx="4" fill="var(--muted)"/></g>
+          <path class="beam" id="beam" d="M186 160 L470 100 L470 230 Z" fill="var(--field)"/>
+          <path d="M186 160 H470" stroke="var(--field)" stroke-width="2" stroke-dasharray="6 6"/>
+          <rect x="470" y="60" width="24" height="220" rx="6" fill="var(--ir)"/><rect x="477" y="280" width="10" height="34" fill="var(--muted)"/>
+          <g transform="translate(442 0)">
+            <ellipse cx="2" cy="92" rx="18" ry="21" fill="var(--skin)"/><path d="M-16 86 Q-4 66 18 82 Q10 90 2 88 Q-8 92 -16 98Z" fill="var(--hair)"/>
+            <path d="M-28 120 Q0 112 24 122 L22 236 L-30 236 Z" fill="var(--gown)"/>
+            <path d="M-22 126 Q-44 170 -14 192" stroke="var(--skin)" stroke-width="11" fill="none" stroke-linecap="round"/>
+            <rect x="-26" y="234" width="20" height="78" rx="8" fill="var(--jeans)"/><rect x="-2" y="234" width="20" height="78" rx="8" fill="var(--jeans)"/>
+          </g>
+          <g transform="translate(250 300)"><rect x="-70" y="-30" width="140" height="44" rx="10" fill="var(--paper)" stroke="var(--line)"/><circle id="lampReady" class="lamp" cx="-40" cy="-8" r="9"/><text class="lbl m" x="-24" y="-3">READY</text><circle id="lampX" class="lamp" cx="26" cy="-8" r="9"/><text class="lbl m" x="40" y="-3">X</text></g>
+          <text class="lbl" x="120" y="210" text-anchor="middle">X 光管</text>
+        </svg>
+      </div>
+      <!-- RESULT -->
+      <div class="sp" data-s="result">
+        <div class="legend"><button class="chip" id="annChip" aria-pressed="true">標示問題</button><button class="chip" id="ribChip" aria-pressed="false">幫我數後肋</button></div>
+        <div class="xwrap"><div id="xray"></div><div id="xFlash"></div></div>
+        <p class="note">教學示意圖，不是真實病人影像。影像左側是病人的右側（R）。</p>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="操作面板">
+      <div class="mascot">
+        <svg id="mascot" viewBox="0 0 120 84" aria-hidden="true">
+          <g id="mascotBody">
+            <path d="M57 2 V18 M57 18 Q50 22 44 26 M63 18 Q70 22 76 26" stroke="#E7A0A0" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <rect x="53" y="0" width="14" height="20" rx="6" fill="#E7A0A0"/>
+            <g id="mascotLungs">
+              <path d="M55 22 C38 14 14 24 10 52 C8 72 24 80 40 76 C54 72 57 62 57 50 Z" fill="var(--lungpink)"/>
+              <path d="M65 22 C82 14 106 24 110 52 C112 72 96 80 80 76 C66 72 63 62 63 50 Z" fill="var(--lungpink)"/>
+              <path d="M20 36 C26 28 36 24 44 25" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <ellipse cx="34" cy="52" rx="6" ry="3.6" fill="#ff6f8a" fill-opacity=".55"/>
+              <ellipse cx="86" cy="52" rx="6" ry="3.6" fill="#ff6f8a" fill-opacity=".55"/>
+              <g id="face" transform="translate(0 8)"></g>
+            </g>
+          </g>
+        </svg>
+        <div class="bubble" id="bubble" aria-live="polite"></div>
+      </div>
+
+      <div class="sp" data-s="start">
+        <p class="eyebrow">互動練習 · 胸部攝影</p>
+        <h2>完成一張合格的胸部 PA 影像</h2>
+        <p>依序完成五關。每一步都會告訴你「為什麼要這樣做」，最後依你的選擇產生一張示意 X 光片，對照四項合格標準。</p>
+        <div class="checks">
+          <div class="check"><span class="dot">1</span>病人準備：拿掉胸部範圍金屬物、換檢查衣</div>
+          <div class="check"><span class="dot">2</span>擺位：面向、置中、下巴、手、肩膀、IR 高度</div>
+          <div class="check"><span class="dot">3</span>參數：SID、中心線、照野</div>
+          <div class="check"><span class="dot">4</span>呼吸口令</div>
+          <div class="check"><span class="dot">5</span>曝射與影像評估</div>
+        </div>
+        <div class="row act"><button class="btn big" id="startButton">開始練習 →</button></div>
+      </div>
+
+      <div class="sp" data-s="level1">
+        <p class="eyebrow">關卡 1 / 5</p>
+        <h2>病人準備</h2>
+        <div class="checks">
+          <div class="check" id="ckMetal"><span class="dot">✓</span><span>胸部範圍金屬物 <b id="metalCount">0</b> / 4 已拿掉</span></div>
+          <div class="check" id="ckGown"><span class="dot">✓</span><span>換上檢查衣</span></div>
+        </div>
+        <div><p class="eyebrow" style="margin-bottom:6px">物品籃</p><div class="tray" id="tray"></div></div>
+        <button class="btn ghost" id="gownButton">👕 協助換上檢查衣</button>
+        <div class="fb" id="prepFeedback" aria-live="polite"></div>
+        <div class="row act"><button class="btn big" id="next1" disabled>下一關 →</button><span class="hint">請先拿掉 4 樣胸部範圍物品並換檢查衣</span></div>
+      </div>
+
+      <div class="sp" data-s="level2">
+        <p class="eyebrow">關卡 2 / 5</p>
+        <h2>調整擺位</h2>
+        <div id="positionControls" style="display:flex;flex-direction:column;gap:8px">
+          <div class="opt" data-row="facing"><span>面向</span><div class="seg"><button data-position="facing" data-value="away" aria-pressed="true">背向 IR</button><button data-position="facing" data-value="toward" aria-pressed="false">面向 IR</button></div></div>
+          <div class="opt" data-row="centered"><span>正中矢狀面</span><div class="seg"><button data-position="centered" data-value="off" aria-pressed="true">偏離中線</button><button data-position="centered" data-value="on" aria-pressed="false">對準 IR 中線</button></div></div>
+          <div class="opt" data-row="chin"><span>下巴</span><div class="seg"><button data-position="chin" data-value="down" aria-pressed="true">低下</button><button data-position="chin" data-value="up" aria-pressed="false">抬起靠 IR 上緣</button></div></div>
+          <div class="opt" data-row="hands"><span>手的位置</span><div class="seg"><button data-position="hands" data-value="side" aria-pressed="true">垂在身側</button><button data-position="hands" data-value="hips" aria-pressed="false">手背放髖部</button></div></div>
+          <div class="opt" data-row="shoulders"><span>肩膀前轉</span><div class="seg"><button data-position="shoulders" data-value="no" aria-pressed="true">未前轉</button><button data-position="shoulders" data-value="yes" aria-pressed="false">向前轉</button></div></div>
+          <div class="opt" data-row="shoulderLow"><span>肩膀高度</span><div class="seg"><button data-position="shoulderLow" data-value="high" aria-pressed="true">聳起</button><button data-position="shoulderLow" data-value="low" aria-pressed="false">放低</button></div></div>
+          <div class="opt" data-row="irTop"><span>IR 上緣</span><div class="seg"><button data-position="irTop" data-value="low" aria-pressed="true">與肩同高</button><button data-position="irTop" data-value="above" aria-pressed="false">肩上 4–5 cm</button></div></div>
+        </div>
+        <div class="fb" id="positionFeedback" aria-live="polite"></div>
+        <div class="row act"><button class="btn big" id="confirmPosition">✓ 確認擺位</button><button class="btn big" id="next2" disabled hidden>下一關 →</button></div>
+      </div>
+
+      <div class="sp" data-s="level3">
+        <p class="eyebrow">關卡 3 / 5</p>
+        <h2>設定攝影參數</h2>
+        <div class="sidbox">
+          <label for="sid">SID（焦點到 IR 距離）<span><output id="sidValue">120</output> cm</span></label>
+          <input id="sid" type="range" min="100" max="220" step="10" value="120">
+          <div class="ticks" aria-hidden="true"><span>100</span><span>140</span><b>180</b><span>220</span></div>
+          <svg id="sidSvg" viewBox="0 0 320 110" aria-hidden="true" style="margin-top:6px"></svg>
+        </div>
+        <div class="opt"><span>中心線</span><div class="seg" id="rayDirection"><button data-ray="angled" aria-pressed="true">↘ 斜向入射</button><button data-ray="perpendicular" aria-pressed="false">→ 垂直入射</button></div></div>
+        <div class="fb" id="parameterFeedback" aria-live="polite"></div>
+        <div class="row act"><button class="btn big" id="confirmParameters">✓ 確認參數</button><button class="btn big" id="next3" disabled hidden>下一關 →</button></div>
+      </div>
+
+      <div class="sp" data-s="level4">
+        <p class="eyebrow">關卡 4 / 5</p>
+        <h2>呼吸口令</h2>
+        <p>你會在什麼時候喊「閉氣」並曝射？</p>
+        <div class="opts" id="breathChoices">
+          <button data-breath="first" aria-pressed="false"><span class="k">A</span>第一次深吸氣後閉氣並曝射</button>
+          <button data-breath="second" aria-pressed="false"><span class="k">B</span>第二次深吸氣後閉氣並曝射</button>
+          <button data-breath="exhale" aria-pressed="false"><span class="k">C</span>呼氣末閉氣並曝射</button>
+          <button data-breath="moving" aria-pressed="false"><span class="k">D</span>吸氣過程中直接曝射</button>
+        </div>
+        <div class="fb" id="breathFeedback" aria-live="polite"></div>
+        <div class="row act"><button class="btn big" id="next4" disabled>下一關 →</button><span class="hint">請先選一個口令</span></div>
+      </div>
+
+      <div class="sp" data-s="level5">
+        <p class="eyebrow">關卡 5 / 5</p>
+        <h2>準備曝射</h2>
+        <div class="checks" id="recap"></div>
+        <p class="hint" id="exposureSummary">等待曝射</p>
+        <div class="row act"><button class="btn big ghost" id="ready">① 預備</button><button class="btn big" id="expose" disabled>② 曝射 ☢</button></div>
+      </div>
+
+      <div class="sp" data-s="result">
+        <p class="eyebrow">影像評估 · 攝影完成</p>
+        <div id="resultContent"></div>
+        <div class="row act"><button class="btn big" id="restart">↻ 重新練習</button></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<script>
+/* ===== 遊戲內容與判定（沿用原版，不更動專業內容與計分） ===== */
+const stageIds=['start','level1','level2','level3','level4','level5','result'];
+const state={score:0,stage:'start',prep:{removed:[],wrong:[],gown:false},position:{facing:'away',centered:'off',chin:'down',hands:'side',shoulders:'no',shoulderLow:'high',irTop:'low'},positionConfirmed:false,parameters:{sid:120,rayDirection:'angled',center:{x:180,y:175},field:{left:116,top:145,right:244,bottom:295}},parametersConfirmed:false,breath:null,exposed:false,stageScore:{prep:0,position:0,parameters:0,breath:0,expose:0}};
+const positionChecks=[
+  ['facing','toward','病人須站立面向影像接收器，形成 PA 投照。'],
+  ['centered','on','正中矢狀面對準 IR 中線，才容易取得無旋轉的正位影像。'],
+  ['chin','up','下巴抬起靠在 IR 上緣，避免與肺尖重疊。'],
+  ['hands','hips','手背放在髖部，配合肩膀前轉讓肩胛骨移出肺野。'],
+  ['shoulders','yes','肩膀向前轉，使肩胛骨移出肺野。'],
+  ['shoulderLow','low','肩膀放低，避免肩部結構遮住肺尖。'],
+  ['irTop','above','IR 上緣約在肩膀上方 4–5 cm，才有空間完整涵蓋肺尖。']
+];
+const prepItems=[
+  {id:'clip',label:'髮夾',x:61,y:6,required:true,reason:'髮夾可能投影到肺尖附近，檢查前要移除。'},
+  {id:'necklace',label:'項鍊',x:50,y:25,required:true,reason:'項鍊位於胸部攝影範圍，會在影像上造成遮蔽。'},
+  {id:'bra',label:'含金屬內衣',x:47,y:42,required:true,reason:'內衣金屬可能遮蔽肺野，應先移除並換檢查衣。'},
+  {id:'chestPhone',label:'胸前口袋手機',x:70,y:34,required:true,reason:'手機位於胸部攝影範圍，會遮蔽影像。'},
+  {id:'watch',label:'手錶',x:88,y:58,required:false,reason:'手錶在手腕，這張胸部 PA 的照野外，無須因本次影像移除。'},
+  {id:'pocketPhone',label:'褲袋手機',x:29,y:74,required:false,reason:'褲袋位於胸部照野外，這張影像無須移除。'}
+];
+function parameterResults(){
+  const p=state.parameters,f=p.field;
+  return [
+    {ok:p.sid===180,text:p.sid===180?'SID 180 cm，可減少心臟放大。':'SID 應設為 180 cm；距離不足會使心臟放大。'},
+    {ok:p.rayDirection==='perpendicular',text:p.rayDirection==='perpendicular'?'中心線垂直入射。':'中心線應垂直入射。'},
+    {ok:Math.abs(p.center.x-180)<=22&&Math.abs(p.center.y-220)<=20,text:Math.abs(p.center.x-180)<=22&&Math.abs(p.center.y-220)<=20?'中心線對準 T7 附近。':'中心線應對準 T7，約肩胛骨下角高度。'},
+    {ok:f.left<=100&&f.left>=65&&f.right>=260&&f.right<=295&&f.top<=112&&f.top>=75&&f.bottom>=325&&f.bottom<=360,text:f.left<=100&&f.left>=65&&f.right>=260&&f.right<=295&&f.top<=112&&f.top>=75&&f.bottom>=325&&f.bottom<=360?'照野包含兩側肺野、肺尖與兩側肋膈角，且範圍已限縮。':'照野須限縮並完整包含肺尖及兩側肋膈角；太窄會切掉重要解剖範圍。'}
+  ];
+}
+const breathMessages={first:'第一次深吸氣後就曝射，吸氣可能不足；應在第二次深吸氣後閉氣。',second:'正確：第二次深吸氣後閉氣再曝射，有助於肺部充分展開。',exhale:'呼氣末曝射會使吸氣不足，橫膈上方可能看不到 10 根後肋。',moving:'吸氣時仍在移動，可能造成動態模糊；應閉氣後再曝射。'};
+function evaluateImage(){
+  const p=state.position,f=state.parameters.field,fieldOK=parameterResults()[3].ok;
+  return [
+    {ok:state.breath==='second',title:'橫膈上方可見 10 根後肋',reason:state.breath==='second'?'吸氣足夠。':state.breath==='moving'?'吸氣時移動造成模糊，且吸氣不足。':'吸氣不足；應在第二次深吸氣後閉氣曝射。'},
+    {ok:p.facing==='toward'&&p.centered==='on',title:'無旋轉：兩側胸鎖關節與脊椎距離相等',reason:p.facing==='toward'&&p.centered==='on'?'病人面向 IR 且正中矢狀面置中。':'面向或置中有誤，兩側胸鎖關節與脊椎距離不等。'},
+    {ok:p.hands==='hips'&&p.shoulders==='yes',title:'肩胛骨在肺野外',reason:p.hands==='hips'&&p.shoulders==='yes'?'手背放髖部並向前轉肩膀。':'手的位置或肩膀前轉不足，肩胛骨重疊肺野。'},
+    {ok:fieldOK&&p.chin==='up'&&p.irTop==='above'&&p.shoulderLow==='low',title:'肺尖與兩側肋膈角完整包含',reason:fieldOK&&p.chin==='up'&&p.irTop==='above'&&p.shoulderLow==='low'?'照野、IR 上緣、下巴與肩膀位置合適。':'照野或頭肩位置不合適，肺尖可能重疊或肋膈角被切掉。'}
+  ];
+}
+
+/* ===== 共用 ===== */
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function addScore(points,key){state.score+=points;if(key)state.stageScore[key]+=points;const s=$('score');s.textContent=state.score;s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');}
+const mascotSvg=$('mascot'),bubble=$('bubble'),face=$('face');
+const FACES={
+ normal:'<circle cx="47" cy="34" r="4.2" fill="#3a1d1d"/><circle cx="73" cy="34" r="4.2" fill="#3a1d1d"/><circle cx="48.6" cy="32.4" r="1.5" fill="#fff"/><circle cx="74.6" cy="32.4" r="1.5" fill="#fff"/><path d="M54 43 q6 6 12 0" stroke="#3a1d1d" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+ happy:'<path d="M41 35 q6 -8 12 0 M67 35 q6 -8 12 0" stroke="#3a1d1d" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M51 41 q9 13 18 0 z" fill="#3a1d1d"/><path d="M55.5 46.5 q4.5 3.5 9 0" fill="#ff8fa3"/>',
+ oops:'<path d="M42 30 l8 4 l-8 4 M78 30 l-8 4 l8 4" stroke="#3a1d1d" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="60" cy="46" rx="4" ry="5" fill="#3a1d1d"/><path d="M96 8 q5 8 0 12 q-5 -4 0 -12z" fill="#7cc0ff"/>',
+ wow:'<circle cx="47" cy="33" r="6.5" fill="#fff" stroke="#3a1d1d" stroke-width="2"/><circle cx="73" cy="33" r="6.5" fill="#fff" stroke="#3a1d1d" stroke-width="2"/><circle cx="48" cy="34" r="3.2" fill="#3a1d1d"/><circle cx="74" cy="34" r="3.2" fill="#3a1d1d"/><ellipse cx="60" cy="47" rx="4.5" ry="5.5" fill="#3a1d1d"/>',
+ hold:'<path d="M42 34 h10 M68 34 h10" stroke="#3a1d1d" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="60" cy="45" rx="7" ry="5" fill="#ff8fa3" stroke="#3a1d1d" stroke-width="2"/>'
+};
+function say(text,mood){face.innerHTML=FACES[mood||'normal'];bubble.textContent=text;
+  mascotSvg.classList.remove('bounce','shake');void mascotSvg.getBoundingClientRect();
+  if(mood==='happy'||mood==='wow')mascotSvg.classList.add('bounce');else if(mood==='oops')mascotSvg.classList.add('shake');}
+function burst(x,y,n){if(reduce||!Element.prototype.animate)return;n=n||14;const fx=$('fx');
+  const cols=['#f7c843','#bf9cf5','#ff8a8f','#8db8ff','#ff8fb1','#5fd3b8'];
+  for(let i=0;i<n;i++){const d=document.createElement('i');d.style.left=x+'px';d.style.top=y+'px';d.style.background=cols[i%cols.length];if(i%3===0)d.style.borderRadius='50%';fx.appendChild(d);
+    const a=Math.random()*Math.PI*2,r=40+Math.random()*70;
+    d.animate([{transform:'translate(-50%,-50%) scale(.4) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*r-5}px,${Math.sin(a)*r-30}px) scale(1.2) rotate(${Math.random()*360}deg)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>d.remove();}}
+function burstAt(el,n){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,n);}
+function confetti(){if(reduce)return;for(let k=0;k<5;k++)setTimeout(()=>burst(window.innerWidth*(.15+.7*Math.random()),window.innerHeight*(.2+.3*Math.random()),18),k*180);}
+const INTRO={
+  start:['嗨！我是肺寶～今天要請你幫我拍一張漂亮的胸部 PA 片。準備好當放射師了嗎？','happy'],
+  level1:['先幫病人做準備！點身上「胸部攝影範圍內」的物品拿掉，再換上檢查衣。手腕、褲子上的東西要想一下喔。','normal'],
+  level2:['來擺位！每按一個選項，左邊兩張圖都會跟著變。全部調好再按「確認擺位」。','normal'],
+  level3:['設定參數：拉 SID、選中心線方向，再在圖上點中心點、拖四個黃點調照野。','normal'],
+  level4:['最重要的口令來了！什麼時候喊「閉氣」？看看呼吸曲線上的位置。','wow'],
+  level5:['一切就緒！先按「預備」讓球管轉起來，再按「曝射」。','normal']
+};
+function showStage(id){
+  state.stage=id;
+  document.querySelectorAll('.sp').forEach(el=>el.classList.toggle('on',el.dataset.s===id));
+  const idx=stageIds.indexOf(id);
+  document.querySelectorAll('#steps li').forEach(li=>{const i=stageIds.indexOf(li.dataset.for);li.className=i<idx?'done':i===idx?'now':'';});
+  if(INTRO[id])say(...INTRO[id]);
+  if(id==='level5')renderRecap();
+  window.scrollTo(0,0);
+}
+
+/* ===== 關卡 1：病人準備 ===== */
+const prepSvg=$('prepSvg');
+const ITEM_ART={
+  clip:{tag:[232,22],art:'<g transform="translate(206 30) rotate(-20)"><rect x="-13" y="-4" width="26" height="8" rx="4" fill="#C0C7CC" stroke="#6b7780" stroke-width="1.5"/><circle cx="-8" cy="0" r="2" fill="#6b7780"/></g>',hit:[206,30]},
+  necklace:{tag:[108,96],art:'<path d="M160 100 Q180 132 200 100" fill="none" stroke="#D4AF37" stroke-width="3" stroke-dasharray="3 2"/><path d="M180 118 l6 8 l-6 8 l-6 -8z" fill="#D4AF37" stroke="#8a6d10" stroke-width="1.2"/>',hit:[180,120]},
+  bra:{tag:[64,182],art:'<g fill="none" stroke="#9aa5ad" stroke-width="3" stroke-dasharray="5 3"><path d="M146 184 Q160 200 176 186"/><path d="M184 186 Q200 200 214 184"/></g><path d="M146 184 Q160 200 176 186 M184 186 Q200 200 214 184" fill="none" stroke="#C0C7CC" stroke-width="1.5"/>',hit:[180,188]},
+  chestPhone:{tag:[262,140],art:'<rect x="208" y="138" width="26" height="22" rx="3" fill="#c96a4f" stroke="#8a4632" stroke-width="1.5"/><rect x="213" y="126" width="16" height="26" rx="3" fill="#2b2f33"/><rect x="215" y="128" width="12" height="18" rx="1.5" fill="#5f8fb0"/>',hit:[221,142]},
+  watch:{tag:[300,250],art:'<rect x="272" y="270" width="22" height="9" rx="3" fill="#3a3a3a"/><circle cx="283" cy="274.5" r="7.5" fill="#E8E8E8" stroke="#3a3a3a" stroke-width="2.5"/><path d="M283 270v4.5l3 2" stroke="#3a3a3a" stroke-width="1.4" fill="none"/>',hit:[283,274]},
+  pocketPhone:{tag:[70,330],art:'<rect x="130" y="320" width="24" height="34" rx="4" fill="#3b5d8f" stroke="#2c4870" stroke-width="1.5"/><rect x="134" y="314" width="16" height="26" rx="3" fill="#2b2f33"/>',hit:[142,330]}
+};
+function prepBase(){
+  const g=state.prep.gown;
+  const top=g?'var(--gown)':'var(--shirt)',topD=g?'var(--gown-d)':'#c4614a';
+  return `<rect x="0" y="0" width="360" height="440" rx="10" fill="var(--bg)"/>
+  <ellipse cx="180" cy="432" rx="110" ry="8" fill="var(--line)"/>
+  <rect x="132" y="290" width="44" height="140" rx="16" fill="var(--jeans)"/><rect x="184" y="290" width="44" height="140" rx="16" fill="var(--jeans)"/>
+  <path d="M116 300 Q180 312 244 300 L240 286 L120 286 Z" fill="#3d5f8f"/>
+  <path d="M120 112 Q96 118 86 150 L66 276 M240 112 Q264 118 274 150 L292 276" fill="none" stroke="${top}" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="64" cy="288" r="13" fill="var(--skin)"/><circle cx="294" cy="288" r="13" fill="var(--skin)"/>
+  <path d="M60 272 L66 276 M298 272 L292 276" stroke="var(--skin)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M118 104 Q180 88 242 104 Q254 110 252 130 L244 296 Q180 306 116 296 L108 130 Q106 110 118 104 Z" fill="${top}" stroke="${topD}" stroke-width="2"/>
+  ${g?'<g fill="var(--gown-d)" opacity=".55"><circle cx="140" cy="150" r="3"/><circle cx="180" cy="170" r="3"/><circle cx="220" cy="150" r="3"/><circle cx="150" cy="220" r="3"/><circle cx="210" cy="225" r="3"/><circle cx="180" cy="265" r="3"/><circle cx="130" cy="270" r="3"/><circle cx="232" cy="270" r="3"/></g><path d="M180 96 V300" stroke="var(--gown-d)" stroke-width="2" stroke-dasharray="5 5"/>':'<path d="M164 96 L180 122 L196 96" fill="none" stroke="'+topD+'" stroke-width="3"/><path d="M206 136 h30 v26 h-30z" fill="none" stroke="'+topD+'" stroke-width="2"/>'}
+  <rect x="166" y="70" width="28" height="30" rx="8" fill="var(--skin-d)"/>
+  <ellipse cx="180" cy="50" rx="34" ry="38" fill="var(--skin)"/>
+  <path d="M146 46 Q140 6 180 10 Q222 6 214 48 Q206 24 180 26 Q156 24 146 46 Z" fill="var(--hair)"/>
+  <circle cx="168" cy="52" r="3.2" fill="#2a1712"/><circle cx="192" cy="52" r="3.2" fill="#2a1712"/>
+  <path d="M172 68 q8 6 16 0" stroke="#2a1712" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="160" cy="62" rx="5" ry="3" fill="#ff8fa3" opacity=".5"/><ellipse cx="200" cy="62" rx="5" ry="3" fill="#ff8fa3" opacity=".5"/>
+  <rect id="chestRange" x="96" y="20" width="168" height="296" rx="8" fill="var(--field)" fill-opacity=".16" stroke="#D49A00" stroke-width="2" stroke-dasharray="7 5" ${$('rangeChip').getAttribute('aria-pressed')==='true'?'':'display="none"'}/>`;
+}
+function renderPrep(justRemoved){
+  let html=prepBase();
+  prepItems.forEach(item=>{
+    const a=ITEM_ART[item.id],removed=state.prep.removed.includes(item.id),wrong=state.prep.wrong.includes(item.id);
+    const tagText=item.label+(wrong?' · 免拿':''),w=tagText.length*13+22,[tx,ty]=a.tag,lx=Math.min(Math.max(tx-w/2,4),356-w);
+    html+=`<g class="hot ${removed?'gone':''} ${wrong?'nope':''}" data-item="${item.id}" tabindex="${removed?-1:0}" role="button" aria-label="${item.label}${removed?'，已拿掉':wrong?'，不需拿掉':''}">
+      <circle cx="${a.hit[0]}" cy="${a.hit[1]}" r="26" fill="transparent"/>
+      <circle class="ring" cx="${a.hit[0]}" cy="${a.hit[1]}" r="14"/>
+      <g class="art">${a.art}</g>
+      <g class="tag"><line x1="${tx}" y1="${ty}" x2="${a.hit[0]}" y2="${a.hit[1]}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/><rect x="${lx}" y="${ty-12}" width="${w}" height="24" rx="12"/><text x="${lx+w/2}" y="${ty+4.5}" text-anchor="middle">${tagText}</text></g>
+    </g>`;
+  });
+  prepSvg.innerHTML=html;
+  if(justRemoved){const g=prepSvg.querySelector(`[data-item="${justRemoved}"]`);if(g){g.classList.remove('gone');void g.getBoundingClientRect();requestAnimationFrame(()=>g.classList.add('gone'));}}
+  const n=state.prep.removed.length;
+  $('metalCount').textContent=n;$('ckMetal').classList.toggle('done',n===4);$('ckGown').classList.toggle('done',state.prep.gown);
+  $('tray').innerHTML=state.prep.removed.map(id=>`<span>${prepItems.find(i=>i.id===id).label}</span>`).join('');
+  $('gownButton').disabled=state.prep.gown;$('gownButton').textContent=state.prep.gown?'✓ 已換上檢查衣':'👕 協助換上檢查衣';
+  $('next1').disabled=!(n===4&&state.prep.gown);
+}
+function pickItem(g){
+  const item=prepItems.find(entry=>entry.id===g.dataset.item);
+  if(state.prep.removed.includes(item.id))return;
+  let fresh=false;
+  if(item.required&&!state.prep.removed.includes(item.id)){state.prep.removed.push(item.id);addScore(10,'prep');fresh=true;}
+  if(!item.required&&!state.prep.wrong.includes(item.id))state.prep.wrong.push(item.id);
+  const fb=$('prepFeedback');fb.className='fb '+(item.required?'ok':'bad');
+  fb.innerHTML=`<b>${item.required?'✓ 拿掉了！':'✗ 這項不需拿掉'}</b>　${item.reason}`;
+  if(fresh)burstAt(g,12);
+  renderPrep(item.required?item.id:null);
+  if(!item.required){const ng=prepSvg.querySelector(`[data-item="${item.id}"]`);ng.classList.add('wiggle');say('欸～這個不在胸部攝影範圍裡，可以留著喔！','oops');}
+  else if(state.prep.removed.length===4&&!state.prep.gown)say('金屬物都拿掉了！最後幫病人換上檢查衣。','happy');
+  else if(state.prep.removed.length===4)say('準備完成，可以進下一關囉！','happy');
+  else say(`很好！還有 ${4-state.prep.removed.length} 樣在胸部範圍裡。`,'happy');
+}
+prepSvg.addEventListener('click',e=>{const g=e.target.closest('[data-item]');if(g)pickItem(g);});
+prepSvg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('[data-item]');if(g){e.preventDefault();pickItem(g);}});
+$('gownButton').addEventListener('click',()=>{if(state.prep.gown)return;state.prep.gown=true;addScore(10,'prep');renderPrep();burstAt($('gownButton'),10);const fb=$('prepFeedback');fb.className='fb ok';fb.innerHTML='<b>✓ 已換上檢查衣</b>　避免原本衣物或金屬影響胸部影像。';say(state.prep.removed.length===4?'準備完成，可以進下一關囉！':`換好衣服了！還有 ${4-state.prep.removed.length} 樣金屬物要拿掉。`,'happy');});
+$('rangeChip').addEventListener('click',e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));const r=$('chestRange');if(r)r.style.display=on?'':'none';if(on)r.removeAttribute('display');});
+renderPrep();
+
+/* ===== 關卡 2：擺位 ===== */
+function renderPosition(changedKey){
+  const p=state.position,offset=p.centered==='on'?0:28,shoulderY=p.shoulderLow==='low'?142:118,headY=p.chin==='up'?58:80,top=p.irTop==='above'?shoulderY-44:shoulderY-6;
+  const back=p.facing==='toward';
+  const scapX=p.shoulders==='yes'?74:48;
+  const head=back
+    ?`<ellipse cx="0" cy="${headY}" rx="33" ry="38" fill="var(--skin)"/><path d="M-34 ${headY+6} Q-38 ${headY-44} 0 ${headY-40} Q38 ${headY-44} 34 ${headY+6} Q30 ${headY+26} 0 ${headY+30} Q-30 ${headY+26} -34 ${headY+6}Z" fill="var(--hair)"/>`
+    :`<ellipse cx="0" cy="${headY}" rx="33" ry="38" fill="var(--skin)"/><path d="M-33 ${headY-4} Q-34 ${headY-42} 0 ${headY-40} Q34 ${headY-42} 33 ${headY-4} Q24 ${headY-24} 0 ${headY-22} Q-24 ${headY-24} -33 ${headY-4}Z" fill="var(--hair)"/><circle cx="-12" cy="${headY+2}" r="3" fill="#2a1712"/><circle cx="12" cy="${headY+2}" r="3" fill="#2a1712"/><path d="M-6 ${headY+16} q6 5 12 0" stroke="#2a1712" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const arms=p.hands==='hips'
+    ?`<path d="M-62 ${shoulderY+6} L-98 ${shoulderY+78} L-50 272 M62 ${shoulderY+6} L98 ${shoulderY+78} L50 272" fill="none" stroke="var(--skin)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-50" cy="274" rx="11" ry="8" fill="var(--skin-d)"/><ellipse cx="50" cy="274" rx="11" ry="8" fill="var(--skin-d)"/>`
+    :`<path d="M-62 ${shoulderY+6} L-80 296 M62 ${shoulderY+6} L80 296" fill="none" stroke="var(--skin)" stroke-width="20" stroke-linecap="round"/><circle cx="-81" cy="300" r="11" fill="var(--skin-d)"/><circle cx="81" cy="300" r="11" fill="var(--skin-d)"/>`;
+  const lungs=`<path d="M-8 ${shoulderY+8} Q-52 ${shoulderY+4} -54 ${shoulderY+60} L-52 262 Q-30 254 -8 260 Z M8 ${shoulderY+8} Q52 ${shoulderY+4} 54 ${shoulderY+60} L52 262 Q30 254 8 260 Z" fill="var(--lung)" fill-opacity=".25" stroke="var(--lung)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  const scap=`<path d="M-${scapX-26} ${shoulderY+14} L-${scapX+8} ${shoulderY+22} L-${scapX-8} ${shoulderY+86} Z M${scapX-26} ${shoulderY+14} L${scapX+8} ${shoulderY+22} L${scapX-8} ${shoulderY+86} Z" fill="#F2B705" fill-opacity=".35" stroke="#E0A000" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const glowPoints={facing:[180+offset,headY],centered:[180+offset,225],chin:[180+offset,headY+30],hands:[180+offset+(p.hands==='hips'?60:80),272],shoulders:[180+offset+scapX-10,shoulderY+50],shoulderLow:[180+offset+60,shoulderY],irTop:[180,top]};
+  const glow=changedKey?`<circle class="flash" cx="${glowPoints[changedKey][0]}" cy="${glowPoints[changedKey][1]}" r="20" fill="none" stroke="var(--hl)" stroke-width="5"/>`:'';
+  let bad='';
+  if(state.positionConfirmed)positionChecks.forEach(([key,value])=>{if(state.position[key]!==value){const [x,y]=glowPoints[key];bad+=`<circle class="badmark" cx="${x}" cy="${y}" r="22"/>`;}});
+  $('rearSvg').innerHTML=`<rect x="0" y="0" width="360" height="440" rx="10" fill="var(--bg)"/>
+    <rect x="52" y="${top}" width="256" height="300" rx="10" fill="var(--ir-soft)" stroke="var(--ir)" stroke-width="3"/>
+    <path d="M180 ${top+6} V${top+294}" stroke="var(--ir)" stroke-dasharray="6 7" opacity=".6"/>
+    <text class="lbl m" x="64" y="${top+22}">IR</text>
+    <g transform="translate(${180+offset},0)">
+      <rect x="-30" y="296" width="26" height="130" rx="10" fill="var(--jeans)"/><rect x="4" y="296" width="26" height="130" rx="10" fill="var(--jeans)"/>
+      <rect x="-12" y="${headY+30}" width="24" height="${shoulderY-headY-24}" rx="6" fill="var(--skin-d)"/>
+      ${arms}
+      <path d="M-66 ${shoulderY+12} Q-66 ${shoulderY-8} -40 ${shoulderY-12} Q0 ${shoulderY-24} 40 ${shoulderY-12} Q66 ${shoulderY-8} 66 ${shoulderY+12} L58 300 Q0 310 -58 300 Z" fill="var(--gown)" stroke="var(--gown-d)" stroke-width="2"/>
+      ${lungs}${scap}
+      <path d="M0 ${shoulderY-14} V296" stroke="var(--gown-d)" stroke-width="2" stroke-dasharray="3 4" opacity=".7"/>
+      ${head}
+    </g>${glow}${bad}
+    <text class="lbl" x="180" y="434" text-anchor="middle">${back?'看到背面＝病人面向 IR':'看到臉＝病人背向 IR'} · ${p.centered==='on'?'置中':'偏離中線'}</text>`;
+  /* 側面圖 */
+  const sY=p.shoulderLow==='low'?112:96,irT=p.irTop==='above'?sY-30:sY-4,hy=sY-46,sx=p.shoulders==='yes'?-14:-30;
+  const chinRot=p.chin==='up'?-16:14;
+  const armS=p.hands==='hips'?`<path d="M${sx} ${sY+8} L${sx-30} ${sY+58} L-40 ${sY+108}" fill="none" stroke="var(--skin)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="M${sx} ${sY+8} L${sx-2} ${sY+120}" fill="none" stroke="var(--skin)" stroke-width="11" stroke-linecap="round"/>`;
+  const person=`<rect x="-44" y="${sY+120}" width="34" height="84" rx="10" fill="var(--jeans)"/>
+     <path d="M-50 ${sY+2} Q-30 ${sY-8} -4 ${sY+4} Q4 ${sY+50} 0 ${sY+124} L-48 ${sY+124} Q-56 ${sY+60} -50 ${sY+2}Z" fill="var(--gown)" stroke="var(--gown-d)" stroke-width="2"/>
+     <rect x="-32" y="${hy+20}" width="18" height="${sY-hy-16}" rx="6" fill="var(--skin-d)"/>
+     <g transform="rotate(${chinRot} -24 ${hy+26})"><ellipse cx="-24" cy="${hy}" rx="22" ry="24" fill="var(--skin)"/><path d="M-46 ${hy-4} Q-44 ${hy-28} -20 ${hy-26} Q-4 ${hy-24} 0 ${hy-12} Q-20 ${hy-18} -30 ${hy-6} Q-36 ${hy+6} -44 ${hy+12}Z" fill="var(--hair)"/><path d="M-3 ${hy-4} l7 6 l-6 3" fill="var(--skin)"/><circle cx="-8" cy="${hy-4}" r="2.4" fill="#2a1712"/><path d="M-14 ${hy+18} Q-6 ${hy+20} -4 ${hy+12}" stroke="var(--skin-d)" stroke-width="2" fill="none"/></g>
+     <circle cx="${sx}" cy="${sY+8}" r="9" fill="var(--skin-d)"/>${armS}`;
+  const tf=back?'translate(146 0)':'translate(96 0) scale(-1 1)';
+  $('sideSvg').innerHTML=`<rect x="0" y="0" width="220" height="300" rx="10" fill="var(--bg)"/>
+    <rect x="148" y="${irT}" width="12" height="190" rx="3" fill="var(--ir)"/><text class="lbl m" x="178" y="${irT+14}">IR</text>
+    <path d="M10 ${sY+50} H${back?96:40}" stroke="var(--field)" stroke-width="3" marker-end="url(#arr)"/><text class="lbl m" x="12" y="${sY+40}">X 光</text>
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#D49A00"/></marker></defs>
+    <g transform="${tf}">${person}</g>
+    <path d="M140 ${irT} h28" stroke="${p.irTop==='above'?'var(--ok)':'var(--bad)'}" stroke-width="2"/><path d="M140 ${sY} h28" stroke="var(--muted)" stroke-dasharray="3 3"/>
+    <text class="lbl" x="110" y="292" text-anchor="middle">${back?'PA：胸前貼 IR':'AP：背貼 IR'}</text>`;
+}
+$('positionControls').addEventListener('click',e=>{const b=e.target.closest('[data-position]');if(!b||state.positionConfirmed)return;const key=b.dataset.position;state.position[key]=b.dataset.value;document.querySelectorAll(`[data-position="${key}"]`).forEach(o=>o.setAttribute('aria-pressed',String(o===b)));renderPosition(key);});
+$('confirmPosition').addEventListener('click',()=>{
+  if(state.positionConfirmed)return;state.positionConfirmed=true;let n=0;
+  const lines=positionChecks.map(([key,value,reason])=>{const correct=state.position[key]===value;if(correct){addScore(10,'position');n++;}document.querySelector(`[data-row="${key}"]`).classList.add(correct?'okrow':'badrow');return `<li class="${correct?'pass':'fail'}">${reason}</li>`;});
+  const fb=$('positionFeedback');fb.className='fb '+(n===7?'ok':'bad');fb.innerHTML=`<b>擺位 ${n} / 7 正確</b><ul>${lines.join('')}</ul>`;
+  document.querySelectorAll('[data-position]').forEach(b=>b.disabled=true);
+  $('confirmPosition').hidden=true;$('next2').hidden=false;$('next2').disabled=false;
+  renderPosition();
+  if(n===7){say('完美的 PA 擺位！肩胛骨都移出肺野了～','happy');burstAt($('next2'),16);}else say(`有 ${7-n} 個地方要再調整，圖上紅圈就是問題位置。`,'oops');
+});
+renderPosition();
+
+/* ===== 關卡 3：參數 ===== */
+const paramSvg=$('paramSvg');
+(function(){let r='';for(let i=0;i<10;i++){const y=124+i*20;r+=`<path d="M174 ${y} C150 ${y-8} 120 ${y-6} 104 ${y+12} M186 ${y} C210 ${y-8} 240 ${y-6} 256 ${y+12}"/>`;}$('paramRibs').innerHTML=r;
+  let s='';for(let y=96;y<=340;y+=18)s+=`<rect x="173" y="${y}" width="14" height="14" rx="3" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.2"/>`;$('paramSpine').innerHTML=s;
+  $('fieldHandles').innerHTML=['tl','tr','bl','br'].map(c=>`<g class="handle" data-corner="${c}"><circle class="hh" r="26"/><circle class="hv" r="11"/></g>`).join('');})();
+function svgPoint(event){const m=paramSvg.getScreenCTM();if(m){const p=paramSvg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;const q=p.matrixTransform(m.inverse());return{x:Math.round(q.x),y:Math.round(q.y)};}const rect=paramSvg.getBoundingClientRect();return{x:Math.round((event.clientX-rect.left)*360/rect.width),y:Math.round((event.clientY-rect.top)*440/rect.height)};}
+function drawParameters(){
+  const f=state.parameters.field,rect=$('fieldRect');
+  rect.setAttribute('x',f.left);rect.setAttribute('y',f.top);rect.setAttribute('width',f.right-f.left);rect.setAttribute('height',f.bottom-f.top);
+  document.querySelectorAll('.handle').forEach(h=>{const c=h.dataset.corner;h.setAttribute('transform',`translate(${c.includes('l')?f.left:f.right} ${c.includes('t')?f.top:f.bottom})`);});
+  $('centerMarker').setAttribute('transform',`translate(${state.parameters.center.x} ${state.parameters.center.y})`);
+}
+let activeCorner=null,ignoreCenterClickUntil=0;
+paramSvg.addEventListener('pointerdown',e=>{if(state.parametersConfirmed)return;const h=e.target.closest('.handle');if(h){activeCorner=h.dataset.corner;try{h.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();}});
+paramSvg.addEventListener('pointermove',e=>{
+  if(!activeCorner||state.parametersConfirmed)return;
+  const point=svgPoint(e),f=state.parameters.field;
+  if(activeCorner.includes('l'))f.left=Math.max(45,Math.min(point.x,f.right-80));else f.right=Math.min(315,Math.max(point.x,f.left+80));
+  if(activeCorner.includes('t'))f.top=Math.max(55,Math.min(point.y,f.bottom-120));else f.bottom=Math.min(385,Math.max(point.y,f.top+120));
+  drawParameters();
+});
+paramSvg.addEventListener('pointerup',()=>{if(activeCorner)ignoreCenterClickUntil=Date.now()+350;activeCorner=null;});
+paramSvg.addEventListener('pointercancel',()=>{activeCorner=null;});
+paramSvg.addEventListener('click',e=>{if(state.parametersConfirmed||Date.now()<ignoreCenterClickUntil||e.target.closest('.handle'))return;const point=svgPoint(e);if(point.y<45||point.y>390)return;state.parameters.center=point;drawParameters();});
+function drawSid(){
+  const sid=state.parameters.sid,ang=state.parameters.rayDirection==='angled',tx=290-sid*1.25,ty=ang?26:58,irX=292;
+  const ok=sid===180;
+  $('sidSvg').innerHTML=`<rect x="${irX}" y="14" width="10" height="86" rx="2" fill="var(--ir)"/>
+    <g transform="translate(${irX-22} 0)"><ellipse cx="0" cy="22" rx="9" ry="10" fill="var(--skin)"/><path d="M-12 34 Q0 30 10 34 L10 92 L-14 92Z" fill="var(--gown)"/></g>
+    <path d="M${tx+14} ${ty} L${irX} ${ang?40:22} L${irX} ${ang?100:94} Z" fill="var(--field)" opacity=".25"/>
+    <path d="M${tx+14} ${ty} L${irX} ${ang?72:58}" stroke="#D49A00" stroke-width="2" stroke-dasharray="4 3"/>
+    <g transform="translate(${tx} ${ty})"><rect x="-16" y="-11" width="32" height="22" rx="7" fill="var(--ir)"/><rect x="12" y="-7" width="8" height="14" rx="2" fill="var(--muted)"/></g>
+    <path d="M${tx} 106 H${irX}" stroke="${ok?'var(--ok)':'var(--muted)'}" stroke-width="1.5"/><path d="M${tx} 101 v10 M${irX} 101 v10" stroke="${ok?'var(--ok)':'var(--muted)'}" stroke-width="1.5"/>
+    <text class="lbl ${ok?'':'m'}" x="${(tx+irX)/2}" y="102" text-anchor="middle" font-size="11">SID ${sid} cm</text>`;
+}
+$('sid').addEventListener('input',e=>{state.parameters.sid=Number(e.target.value);$('sidValue').value=e.target.value;drawSid();});
+$('rayDirection').addEventListener('click',e=>{const b=e.target.closest('[data-ray]');if(!b||state.parametersConfirmed)return;state.parameters.rayDirection=b.dataset.ray;document.querySelectorAll('[data-ray]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));drawSid();});
+$('confirmParameters').addEventListener('click',()=>{
+  if(state.parametersConfirmed)return;state.parametersConfirmed=true;
+  const results=parameterResults();let n=0;results.forEach(r=>{if(r.ok){addScore(10,'parameters');n++;}});
+  const fb=$('parameterFeedback');fb.className='fb '+(n===4?'ok':'bad');
+  fb.innerHTML=`<b>參數 ${n} / 4 正確</b><ul>${results.map(r=>`<li class="${r.ok?'pass':'fail'}">${r.text}</li>`).join('')}</ul>`;
+  $('sid').disabled=true;document.querySelectorAll('[data-ray]').forEach(b=>b.disabled=true);
+  $('confirmParameters').hidden=true;$('next3').hidden=false;$('next3').disabled=false;
+  const f=state.parameters.field;
+  paramSvg.insertAdjacentHTML('beforeend',`<rect x="68" y="78" width="${292-68}" height="${357-78}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="3 4" opacity=".9"/><text class="lbl" x="180" y="${f.bottom>350?72:372}" text-anchor="middle" font-size="11" style="fill:var(--ok)">綠虛線：建議照野</text><circle cx="180" cy="220" r="20" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="3 3"/>`);
+  if(n===4){say('參數全對！SID 180、垂直入射、對準 T7。','happy');burstAt($('next3'),16);}else say('對照綠色虛線看看，照野和中心點應該在哪裡。','oops');
+});
+drawParameters();drawSid();
+
+/* ===== 關卡 4：呼吸 ===== */
+const wave=$('wave'),wlen=wave.getTotalLength();
+const BREATH_X={first:222,second:500,exhale:300,moving:352};
+const BREATH_K={first:'A',second:'B',exhale:'C',moving:'D'};
+function lenAtX(x){let lo=0,hi=wlen;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(wave.getPointAtLength(m).x<x)lo=m;else hi=m;}return lo;}
+const BREATH_L={};Object.keys(BREATH_X).forEach(k=>BREATH_L[k]=lenAtX(BREATH_X[k]));
+$('breathMarks').innerHTML=Object.keys(BREATH_L).map(k=>{const p=wave.getPointAtLength(BREATH_L[k]);return `<g class="mk" data-mk="${k}" transform="translate(${p.x} ${p.y})"><line x1="0" y1="0" x2="0" y2="${240-p.y}" stroke="var(--line)" stroke-dasharray="3 3"/><circle r="12"/><text y="4.5">${BREATH_K[k]}</text></g>`;}).join('');
+let breathAnim=null;
+function runBreath(to){
+  if(breathAnim)cancelAnimationFrame(breathAnim);
+  const dot=$('breathDot'),lungs=$('mascotLungs'),end=BREATH_L[to],dur=reduce?1:Math.max(600,end/wlen*2600),t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),p=wave.getPointAtLength(end*k);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);
+    const vol=(240-p.y)/180;lungs.style.transform=`scale(${(.9+vol*.25).toFixed(3)})`;
+    if(k<1)breathAnim=requestAnimationFrame(step);else{breathAnim=null;setTimeout(()=>{lungs.style.transform='';},900);}};
+  breathAnim=requestAnimationFrame(step);
+}
+$('breathChoices').addEventListener('click',e=>{const b=e.target.closest('[data-breath]');if(!b||b.disabled)return;
+  state.breath=b.dataset.breath;
+  document.querySelectorAll('[data-breath]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+  document.querySelectorAll('.mk').forEach(m=>m.classList.toggle('sel',m.dataset.mk===state.breath));
+  const ok=state.breath==='second',fb=$('breathFeedback');fb.className='fb '+(ok?'ok':'bad');fb.innerHTML=`<b>${ok?'✓ 正確':'✗ 再想想'}</b>　${breathMessages[state.breath]}`;
+  $('next4').disabled=false;$('exposureSummary').textContent=state.breath==='second'?'已完成第二次深吸氣並閉氣':'呼吸時機仍可能影響影像';
+  runBreath(state.breath);
+  say(ok?'吸～吐～再深吸～憋住！肺部撐得滿滿的！':state.breath==='moving'?'我還在動耶，照出來會糊掉…':'這樣我的肺還沒撐開喔…','hold');
+  setTimeout(()=>{if(state.stage==='level4')face.innerHTML=FACES[ok?'happy':'oops'];},1400);
+});
+$('next4').addEventListener('click',()=>{if(state.breath==='second')addScore(10,'breath');document.querySelectorAll('[data-breath]').forEach(b=>b.disabled=true);},{once:true});
+
+/* ===== 關卡 5：曝射 ===== */
+function renderRecap(){
+  const s=state.stageScore;
+  const rows=[['病人準備',s.prep,50],['擺位',s.position,70],['參數',s.parameters,40],['呼吸口令',s.breath,10]];
+  $('recap').innerHTML=rows.map(([t,v,m])=>`<div class="check ${v===m?'done':''}"><span class="dot">${v===m?'✓':'!'}</span><span>${t}　<span class="hint">${v} / ${m}</span></span></div>`).join('');
+}
+$('ready').addEventListener('click',()=>{$('tube').classList.add('ready');$('lampReady').classList.add('ready');$('ready').disabled=true;$('expose').disabled=false;say('球管轉起來了…病人閉氣中，快按曝射！','hold');});
+$('expose').addEventListener('click',()=>{if(state.exposed)return;state.exposed=true;addScore(10,'expose');
+  $('lampX').classList.add('on');const bm=$('beam');bm.classList.remove('on');void bm.getBoundingClientRect();bm.classList.add('on');$('expose').disabled=true;
+  renderResult();
+  GT.finish('完整關卡',state.score,180,chestWrong(),{delay:8000});
+  setTimeout(()=>{showStage('result');const fl=$('xFlash');if(fl.animate&&!reduce)fl.animate([{opacity:.95},{opacity:0}],{duration:650,easing:'ease-out'});resultMood();},reduce?0:550);
+});
+
+/* ===== 結果：示意 X 光片 ===== */
+function xraySvg(checks){
+  const f=state.parameters.field,p=state.position,heartScale=state.parameters.sid<180?1.25:1;
+  const count=state.breath==='second'?10:state.breath==='exhale'?7:9;
+  const rotated=!checks[1].ok,scapula=!checks[2].ok,top=Math.max(f.top,p.irTop==='above'?f.top:135),bottom=f.bottom;
+  const ann=$('annChip').getAttribute('aria-pressed')==='true',ribN=$('ribChip').getAttribute('aria-pressed')==='true';
+  const d=98+count*19+12,d2=d+8,cp=d+16,cp2=d2+16;
+  const cy=p.shoulderLow==='high'?100:114;
+  let ribs='',nums='';
+  for(let i=1;i<=12;i++){const y=98+i*19;ribs+=`<path d="M176 ${y} C160 ${y-9} 128 ${y-11} 108 ${y+5} C100 ${y+13} 97 ${y+25} 99 ${y+34} M184 ${y} C200 ${y-9} 232 ${y-11} 252 ${y+5} C260 ${y+13} 263 ${y+25} 261 ${y+34}"/>`;
+    const nx=Math.max(f.left+8,116);if(i<=count&&y>top+4&&y<bottom-4&&nx<f.right-10)nums+=`<text class="rib-n" x="${nx}" y="${y+1}">${i}</text>`;}
+  const lungL=`M172 126 C166 116 156 112 146 113 C124 116 108 140 104 180 C101 220 101 ${cp-12} 102 ${cp} Q122 ${d-4} 150 ${d-10} Q164 ${d-12} 172 ${d-6} Z`;
+  const lungR=`M188 126 C194 116 204 112 214 113 C236 116 252 140 256 180 C259 220 259 ${cp2-12} 258 ${cp2} Q238 ${d2-4} 210 ${d2-10} Q196 ${d2-12} 188 ${d2-6} Z`;
+  const abdomen=`M50 ${cp} L102 ${cp} Q122 ${d-4} 150 ${d-10} Q164 ${d-12} 180 ${d-6} Q196 ${d2-12} 210 ${d2-10} Q238 ${d2-4} 258 ${cp2} L310 ${cp2} L310 440 L50 440 Z`;
+  const heart=`<g transform="translate(192 ${d}) scale(${heartScale}) translate(-192 -${d})"><path d="M176 ${Math.min(196,d-60)} C206 ${Math.min(184,d-72)} 234 ${Math.min(200,d-56)} 242 ${d-40} C250 ${d-18} 238 ${d-2} 206 ${d} L170 ${d} C158 ${d-24} 160 ${Math.min(214,d-40)} 176 ${Math.min(196,d-60)} Z" fill="#dfe7ea" opacity=".7"/></g>`;
+  const vess=`<g stroke="#9fb3bd" stroke-width="1.6" opacity=".38" fill="none"><path d="M158 192 L132 168 L116 150 M158 192 L126 200 L110 214 M158 196 L140 236 L126 262 M150 190 L136 140"/><path d="M204 190 L228 166 L244 150 M204 190 L236 204 L250 218 M206 196 L222 236 L236 260 M212 188 L226 140"/></g>`;
+  const clav=rotated
+    ?`<path d="M158 ${cy+2} C140 ${cy-2} 112 ${cy-12} 78 ${cy-20} M194 ${cy+6} C212 ${cy+2} 244 ${cy-8} 282 ${cy-16}" stroke="#e8eef1" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="158" cy="${cy+2}" r="7" fill="#f2f6f8"/><circle cx="194" cy="${cy+6}" r="7" fill="#f2f6f8"/>`
+    :`<path d="M168 ${cy} C150 ${cy-4} 120 ${cy-14} 82 ${cy-22} M192 ${cy} C210 ${cy-4} 240 ${cy-14} 278 ${cy-22}" stroke="#e8eef1" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="168" cy="${cy}" r="7" fill="#f2f6f8"/><circle cx="192" cy="${cy}" r="7" fill="#f2f6f8"/>`;
+  const scap=scapula
+    ?'<path d="M104 122 L152 134 L122 236 Z M256 122 L208 134 L238 236 Z" fill="#e6eef1" fill-opacity=".32" stroke="#eef4f6" stroke-opacity=".55" stroke-width="2"/>'
+    :'<path d="M64 118 L98 126 L78 226 Z M296 118 L262 126 L282 226 Z" fill="#e6eef1" fill-opacity=".3" stroke="#eef4f6" stroke-opacity=".5" stroke-width="2"/>';
+  const chin=p.chin==='down'?'<ellipse cx="180" cy="96" rx="58" ry="30" fill="#c9d4d9" opacity=".72"/>':'';
+  const shoulders=p.shoulderLow==='high'?'<path d="M40 70 Q100 70 140 132 L60 160 Z M320 70 Q260 70 220 132 L300 160 Z" fill="#c4d0d6" opacity=".55"/>':'';
+  const spine=Array.from({length:16},(_,i)=>`<rect x="171" y="${74+i*22}" width="18" height="17" rx="3" fill="#dfe7ea" opacity=".42"/>`).join('');
+  const blur=state.breath==='moving'?'url(#motion)':'url(#soft)';
+  let annos='';
+  const cx=x=>Math.min(Math.max(x,f.left+13),f.right-13),cyy=y=>Math.min(Math.max(y,top+13),bottom-13);
+  const bd=(n,x,y)=>`<g class="bd"><circle cx="${cx(x)}" cy="${cyy(y)}" r="11"/><text x="${cx(x)}" y="${cyy(y)+4.5}">${n}</text></g>`;
+  if(ann){
+    if(!checks[0].ok)annos+=`<path class="ae" d="M${Math.max(f.left,96)} ${d-6} H${Math.min(f.right,264)}"/>`+bd(1,244,d-22);
+    if(!checks[1].ok)annos+=`<ellipse class="ae" cx="176" cy="${cy+4}" rx="30" ry="16"/>`+bd(2,214,cy-12);
+    if(!checks[2].ok)annos+=`<ellipse class="ae" cx="124" cy="178" rx="28" ry="56"/>`+bd(3,124,236);
+    if(!checks[3].ok){const cutTop=top>112||p.chin==='down'||p.shoulderLow==='high',cutBot=bottom<325||f.left>100||f.right<260;
+      if(cutTop)annos+=`<ellipse class="ae" cx="180" cy="${Math.max(top,100)+12}" rx="86" ry="20"/>`+bd(4,264,Math.max(top,100)+12);
+      if(cutBot)annos+=`<ellipse class="ae" cx="104" cy="${Math.min(cp,bottom)-6}" rx="18" ry="14"/><ellipse class="ae" cx="256" cy="${Math.min(cp2,bottom)-6}" rx="18" ry="14"/>`+bd(4,180,Math.min(cp,bottom)-10);}
+  }
+  return `<svg viewBox="0 0 360 440" role="img" aria-label="依選擇呈現的示意胸部 X 光影像"><defs>
+    <clipPath id="xrayClip"><rect x="${f.left}" y="${top}" width="${f.right-f.left}" height="${bottom-top}"/></clipPath>
+    <radialGradient id="lungG" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#2a363e"/><stop offset="1" stop-color="#080d11"/></radialGradient>
+    <linearGradient id="bodyG" x1="0" x2="1"><stop offset="0" stop-color="#8b979e"/><stop offset=".5" stop-color="#5d6a72"/><stop offset="1" stop-color="#8b979e"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation=".7"/></filter><filter id="motion"><feGaussianBlur stdDeviation=".8 4"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0"/></filter>
+  </defs>
+  <rect width="360" height="440" fill="#000"/>
+  <g clip-path="url(#xrayClip)">
+    <rect width="360" height="440" fill="#05080b"/>
+    <g filter="${blur}"><g transform="rotate(${rotated?6:0} 180 220)">
+      <path d="M92 66 Q180 36 268 66 Q302 86 302 200 L306 440 L54 440 L58 200 Q58 86 92 66 Z" fill="url(#bodyG)"/>
+      <path d="${lungL}" fill="url(#lungG)"/><path d="${lungR}" fill="url(#lungG)"/>
+      ${vess}
+      <ellipse cx="156" cy="192" rx="12" ry="18" fill="#a9b8bf" opacity=".45"/><ellipse cx="206" cy="190" rx="11" ry="17" fill="#a9b8bf" opacity=".45"/>
+      ${spine}
+      <g fill="none" stroke="#d6e0e5" stroke-width="5" opacity=".5">${ribs}</g>
+      <path d="${abdomen}" fill="#aab6bc" opacity=".92"/>
+      <ellipse cx="198" cy="158" rx="10" ry="8" fill="#dfe7ea" opacity=".5"/>
+      ${heart}${clav}${scap}${shoulders}${chin}
+    </g></g>
+    <rect width="360" height="440" filter="url(#grain)"/>
+  </g>
+  <rect x="${f.left}" y="${top}" width="${f.right-f.left}" height="${bottom-top}" fill="none" stroke="#3b4a52" stroke-width="1"/>
+  <g transform="translate(${f.left+8} ${top+8})"><rect width="20" height="22" rx="3" fill="#fff"/><text x="10" y="17" text-anchor="middle" font-size="16" font-weight="900" fill="#000">R</text></g>
+  ${ribN?nums:''}<g class="ann">${annos}</g>
+  <text x="180" y="432" fill="#6f8a94" text-anchor="middle" font-size="11">教學示意圖 · 非病人影像</text></svg>`;
+}
+function resultData(){const checks=evaluateImage(),allQuality=checks.every(c=>c.ok),allSetup=positionChecks.every(([k,v])=>state.position[k]===v)&&parameterResults().every(r=>r.ok);return{checks,allQuality,allSetup};}
+function chestWrong(){const w=[],PN={facing:'面向 IR',centered:'正中矢狀面置中',chin:'下巴抬起',hands:'手背放髖部',shoulders:'肩膀前轉',shoulderLow:'肩膀放低',irTop:'IR 上緣高度'},pr=parameterResults();
+  state.prep.wrong.forEach(id=>{const it=prepItems.find(x=>x.id===id);w.push('準備：誤拿'+(it?it.label:id));});
+  positionChecks.forEach(([k,v])=>{if(state.position[k]!==v)w.push('擺位：'+PN[k]);});
+  ['SID 180 cm','中心線垂直入射','中心線對準 T7','照野範圍'].forEach((n,i)=>{if(!pr[i].ok)w.push('參數：'+n);});
+  if(state.breath!=='second')w.push('呼吸口令');
+  return w;}
+function drawXray(){$('xray').innerHTML=xraySvg(evaluateImage());}
+function renderResult(){
+  const {checks,allQuality,allSetup}=resultData();
+  const verdict=allQuality&&allSetup?'合格影像':allQuality?'四項影像評估通過，攝影設定仍需改善':'影像仍有需改善之處';
+  const vcls=allQuality&&allSetup?'ok':allQuality?'mid':'bad';
+  $('annChip').setAttribute('aria-pressed',String(!allQuality));
+  drawXray();
+  const s=state.stageScore,rows=[['病人準備',s.prep,50],['擺位',s.position,70],['參數',s.parameters,40],['呼吸口令',s.breath,10],['曝射',s.expose,10]];
+  $('resultContent').innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-end"><div class="big">${state.score}<small> / 180</small></div><span class="verdict ${vcls}">${verdict}</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">${rows.map(([t,v,m])=>`<div class="meter"><span>${t}</span><div class="bar"><span style="width:${v/m*100}%"></span></div><span>${v}/${m}</span></div>`).join('')}</div>
+    <p class="eyebrow" style="margin:14px 0 6px">四項合格標準</p>
+    <div style="display:flex;flex-direction:column;gap:8px">${checks.map((c,i)=>`<div class="acard ${c.ok?'ok':'bad'}"><b>${c.ok?'✓ 通過':'<span class="num">'+(i+1)+'</span>未通過'}　${c.title}</b><span>${c.reason}</span></div>`).join('')}</div>`;
+}
+function resultMood(){const {allQuality,allSetup,checks}=resultData();const n=checks.filter(c=>c.ok).length;
+  if(allQuality&&allSetup){say('哇～是一張合格的胸部 PA！10 根後肋、沒有旋轉、肩胛骨在外面，超漂亮！','happy');confetti();}
+  else if(allQuality)say('影像四項都通過了！不過有些攝影設定還能更好，看看右邊的分數條。','happy');
+  else say(`通過 ${n} / 4 項。片子上的紅色號碼對應右邊未通過的項目，再挑戰一次吧！`,'oops');}
+['annChip','ribChip'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));drawXray();}));
+
+$('startButton').addEventListener('click',()=>{GT.start('完整關卡');showStage('level1');});
+for(let i=1;i<5;i++)$(`next${i}`).addEventListener('click',()=>showStage(`level${i+1}`));
+$('restart').addEventListener('click',()=>{if(!GT.askNow(()=>location.reload()))location.reload();});
+showStage('start');
+</script>
+<script>
+/* 手機：示意圖右下角「放大／縮小」按鈕 */
+(function(){document.querySelectorAll('.main>.plate').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='zoomBtn';b.textContent='⤢ 放大';b.setAttribute('aria-pressed','false');b.onclick=function(){var on=p.classList.toggle('big');b.textContent=on?'⤡ 縮小':'⤢ 放大';b.setAttribute('aria-pressed',on?'true':'false');if(on)p.scrollTop=0;};p.appendChild(b);});})();
+</script>
+</body>
+</html>

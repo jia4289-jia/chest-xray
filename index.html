@@ -204,13 +204,64 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:30px;touch-ac
 </style>
 </head>
 <body>
-<!-- ===== 公開試玩版：只記匿名遊玩次數（遊戲名稱、模式、開始/完成、時間），不收個資、不問問卷 ===== -->
+<!-- ===== 公開試玩版：匿名遊玩次數＋選填一題滿意度（不收個資），記進「臨床小遊戲_公開試玩次數」試算表 ===== -->
+<style>
+#gtSurvey{position:fixed;inset:0;z-index:9999;background:rgba(10,20,18,.82);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+#gtSurvey[hidden]{display:none}
+#gtSurvey .gtbox{background:var(--paper,#fff);color:var(--ink,#1a2421);border-radius:18px;max-width:440px;width:100%;padding:22px 16px 14px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#gtSurvey .gtwho{font-size:13px;color:var(--muted,#5d6b66);margin:0}
+#gtSurvey h3{margin:6px 0 16px;font-size:20px;line-height:1.4}
+#gtSurvey .gtfaces{display:flex;gap:6px}
+#gtSurvey .gtfaces button{flex:1;min-width:0;border:1.5px solid var(--line,#d5ddda);background:transparent;border-radius:12px;padding:8px 2px 6px;font-size:28px;line-height:1.1;cursor:pointer;color:inherit;font-family:inherit}
+#gtSurvey .gtfaces button span{display:block;font-size:12px;margin-top:4px;color:var(--muted,#5d6b66)}
+#gtSurvey .gtfaces button:hover,#gtSurvey .gtfaces button:focus-visible{border-color:var(--accent,#0f7a6c);outline:none;background:var(--accent-soft,#ddf0ec)}
+#gtSurvey .gtfaces button:disabled{opacity:.5;cursor:default}
+#gtSurvey .gtskip{margin-top:12px;background:none;border:0;color:var(--muted,#5d6b66);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px 10px}
+</style>
+<div id="gtSurvey" hidden role="dialog" aria-modal="true" aria-labelledby="gtQ"><div class="gtbox">
+  <p class="gtwho">幫我們改進，點一下就好（匿名）🙏</p>
+  <h3 id="gtQ"></h3>
+  <div class="gtfaces" id="gtFaces"></div>
+  <button type="button" class="gtskip" id="gtSkip">略過</button>
+</div></div>
 <script>
 (function(){
   var LOG='https://script.google.com/macros/s/AKfycbxZzQz_KNlVpwOKMqTmk3vGvdu4c21h3BqlWrpe_oaF3noAR0uWQKXmO8XWeF9Tr00W-g/exec';
   var G='胸部 X 光 PA 擺位練習';
-  function log(mode,ev){try{fetch(LOG,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({game:G,mode:String(mode||''),ev:ev})}).catch(function(){})}catch(e){}}
-  window.GT={start:function(m){log(m,'開始')},finish:function(m){log(m,'完成')},askNow:function(){return false}};
+  var QS={
+    fun:{q:'這次玩起來好玩嗎？',o:[['😣','很無聊'],['🙁','有點無聊'],['😐','普通'],['🙂','好玩'],['😄','超好玩']]},
+    help:{q:'對你認識胸部 X 光有幫助嗎？',o:[['😣','沒幫助'],['🙁','幫助不大'],['😐','普通'],['🙂','有幫助'],['😄','很有幫助']]},
+    diff:{q:'這次的難度覺得？',o:[['😴','太簡單'],['🙂','有點簡單'],['👌','剛好'],['😬','有點難'],['🥵','太難']]}
+  };
+  function send(d){try{d.game=G;fetch(LOG,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).catch(function(){})}catch(e){}}
+  function log(mode,ev){send({mode:String(mode||''),ev:ev})}
+  // 同一台裝置輪流問三題（記在瀏覽器），讓各題次數平均
+  function pickQ(){var k=Object.keys(QS),i;try{i=(+localStorage.getItem('gtQi')||0);localStorage.setItem('gtQi',String(i+1))}catch(e){i=Math.floor(Math.random()*k.length)}return k[i%k.length]}
+  var box=document.getElementById('gtSurvey'),qEl=document.getElementById('gtQ'),fEl=document.getElementById('gtFaces'),skip=document.getElementById('gtSkip');
+  var pend=null,pendTimer=null;
+  function fire(){if(!pend)return;var p=pend;pend=null;clearTimeout(pendTimer);ask(p.q,p.mode,p.cb)}
+  function ask(id,mode,after){
+    var Q=QS[id]||QS.fun;qEl.textContent=Q.q;
+    fEl.innerHTML=Q.o.map(function(o,i){return'<button type="button" data-v="'+(i+1)+'">'+o[0]+'<span>'+o[1]+'</span></button>'}).join('');
+    box.hidden=false;
+    var bs=fEl.querySelectorAll('button');
+    function done(){box.hidden=true;if(after)setTimeout(after,300)}
+    Array.prototype.forEach.call(bs,function(b){b.onclick=function(){
+      Array.prototype.forEach.call(bs,function(x){x.disabled=true});
+      send({type:'survey',q:id,v:+b.dataset.v,mode:String(mode||'')});done();
+    }});
+    skip.onclick=done;
+  }
+  window.GT={
+    start:function(m){log(m,'開始')},
+    // opt.delay：先看成果，幾毫秒後才跳問卷（期間按「再玩一次」會先問）
+    finish:function(m,score,max,wrong,opt){
+      log(m,'完成');
+      pend={q:pickQ(),mode:m};
+      pendTimer=setTimeout(fire,(opt&&opt.delay)||0);
+    },
+    askNow:function(next){if(!pend)return false;pend.cb=next;fire();return true}
+  };
 })();
 </script>
 

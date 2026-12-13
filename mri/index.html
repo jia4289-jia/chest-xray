@@ -215,32 +215,56 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:30px;touch-ac
 #gtSurvey .gtfaces button span{display:block;font-size:12px;margin-top:4px;color:var(--muted,#5d6b66)}
 #gtSurvey .gtfaces button:hover,#gtSurvey .gtfaces button:focus-visible{border-color:var(--accent,#0f7a6c);outline:none;background:var(--accent-soft,#ddf0ec)}
 #gtSurvey .gtfaces button:disabled{opacity:.5;cursor:default}
-#gtSurvey .gtskip{margin-top:12px;background:none;border:0;color:var(--muted,#5d6b66);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px 10px}
 #gtSurvey .gtwait{font-size:15px;color:var(--muted,#5d6b66);padding:18px 0}
+#gtSurvey .gtskip{margin-top:12px;background:none;border:0;color:var(--muted,#5d6b66);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px 10px}
+#gtSurvey .gtskip[hidden]{display:none}
 </style>
 <div id="gtSurvey" hidden role="dialog" aria-modal="true" aria-labelledby="gtQ"><div class="gtbox">
-  <p class="gtwho">幫我們改進，點一下就好（匿名）🙏</p>
+  <p class="gtwho" id="gtWho"></p>
   <h3 id="gtQ"></h3>
   <div class="gtfaces" id="gtFaces"></div>
-  <button type="button" class="gtskip" id="gtSkip">略過</button>
+  <button type="button" class="gtskip" id="gtSkip" hidden>略過</button>
 </div></div>
 <script>
+// 學習紀錄（一個網頁兩種模式）
+// 學生模式：網址帶個人班表發的身分票 ?u=&s= → 送到這個遊戲自己的 Apps Script（doPost 驗票後寫「臨床小遊戲數據」），問卷必填。
+// 公開模式：沒有身分票 → 匿名次數送到「臨床小遊戲_公開試玩版」，問卷可略過。PUB_LOG 留空就不記也不問。
 (function(){
-  var LOG='https://script.google.com/macros/s/AKfycbxZzQz_KNlVpwOKMqTmk3vGvdu4c21h3BqlWrpe_oaF3noAR0uWQKXmO8XWeF9Tr00W-g/exec';
+  var STU_LOG='https://script.google.com/macros/s/AKfycby-tmHkHfLq4qQm_muuEycuoNj3LiTvlnJBtUU1vtEmP-eREI6uIQFGmwdFKUoG3C7r/exec';
+  var PUB_LOG='https://script.google.com/macros/s/AKfycbxZzQz_KNlVpwOKMqTmk3vGvdu4c21h3BqlWrpe_oaF3noAR0uWQKXmO8XWeF9Tr00W-g/exec';
   var G='MRI 安全：磁場守門員';
   var QS={
     fun:{q:'這次玩起來好玩嗎？',o:[['😣','很無聊'],['🙁','有點無聊'],['😐','普通'],['🙂','好玩'],['😄','超好玩']]},
     help:{q:'對你認識 MRI 安全有幫助嗎？',o:[['😣','沒幫助'],['🙁','幫助不大'],['😐','普通'],['🙂','有幫助'],['😄','很有幫助']]},
     diff:{q:'這次的難度覺得？',o:[['😴','太簡單'],['🙂','有點簡單'],['👌','剛好'],['😬','有點難'],['🥵','太難']]}
   };
-  function send(d){try{d.game=G;fetch(LOG,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).catch(function(){})}catch(e){}}
-  function log(mode,ev){send({mode:String(mode||''),ev:ev})}
-  // 同一台裝置輪流問三題（記在瀏覽器），讓各題次數平均
+  // 讀身分票，讀完就從網址列拿掉（避免學生把帶票的網址分享出去），重新整理時從 sessionStorage 取回
+  var U='',S='';
+  try{
+    var p=new URLSearchParams(location.search);U=p.get('u')||'';S=p.get('s')||'';
+    if(U&&S){sessionStorage.setItem('gtUS',JSON.stringify([U,S]));p.delete('u');p.delete('s');
+      var q=p.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash);}
+    else{var t=JSON.parse(sessionStorage.getItem('gtUS')||'null');if(t){U=t[0];S=t[1]}}
+  }catch(e){}
+  var STU=!!(U&&S),LOG=STU?STU_LOG:PUB_LOG;
+  if(STU)QS.help.q='對你上臨床有幫助嗎？';
+  // 學生模式要讀回傳（伺服器挑這位學生最少被問的題目）；公開模式送出就好
+  function post(d,ok){
+    if(!LOG){if(ok)ok(null);return}
+    d.game=G;if(STU){d.u=U;d.s=S}
+    var opt={method:'POST',keepalive:!ok,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)};
+    if(!ok)opt.mode='no-cors';
+    try{fetch(LOG,opt).then(function(r){return ok?r.json():null}).then(function(x){if(ok)ok(x)},function(){if(ok)ok(null)})}catch(e){if(ok)ok(null)}
+  }
+  function sid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
   function pickQ(){var k=Object.keys(QS),i;try{i=(+localStorage.getItem('gtQi')||0);localStorage.setItem('gtQi',String(i+1))}catch(e){i=Math.floor(Math.random()*k.length)}return k[i%k.length]}
+  function clean(w){return(w||[]).map(function(x){return String(x).replace(/[、｜\n\r]/g,' ').slice(0,60)}).filter(Boolean)}
   var box=document.getElementById('gtSurvey'),qEl=document.getElementById('gtQ'),fEl=document.getElementById('gtFaces'),skip=document.getElementById('gtSkip');
-  var pend=null,pendTimer=null;
-  function fire(){if(!pend)return;var p=pend;pend=null;clearTimeout(pendTimer);ask(p.q,p.mode,p.cb)}
-  function ask(id,mode,after){
+  document.getElementById('gtWho').textContent=STU?'看結果前，點一下回答這一題 🙏':'幫我們改進，點一下就好（匿名）🙏';
+  skip.hidden=STU;
+  var cur=null,pend=null,pendTimer=null;
+  function fire(){if(!pend)return;var p=pend;pend=null;clearTimeout(pendTimer);ask(p.q,p.mode,p.session,p.cb)}
+  function ask(id,mode,session,after){
     var Q=QS[id]||QS.fun;qEl.textContent=Q.q;
     fEl.innerHTML=Q.o.map(function(o,i){return'<button type="button" data-v="'+(i+1)+'">'+o[0]+'<span>'+o[1]+'</span></button>'}).join('');
     box.hidden=false;
@@ -248,18 +272,25 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:30px;touch-ac
     function done(){box.hidden=true;if(after)setTimeout(after,300)}
     Array.prototype.forEach.call(bs,function(b){b.onclick=function(){
       Array.prototype.forEach.call(bs,function(x){x.disabled=true});
-      send({type:'survey',q:id,v:+b.dataset.v,mode:String(mode||'')});done();
+      post({type:'survey',q:id,v:+b.dataset.v,mode:String(mode||''),session:session});done();
     }});
     skip.onclick=done;
   }
   window.GT={
-    start:function(m){log(m,'開始')},
+    start:function(mode){cur={mode:mode,id:sid(),t0:Date.now()};post({ev:'開始',mode:String(mode||''),session:cur.id})},
     // opt.delay：先看成果，幾毫秒後才跳問卷（期間按「再玩一次」會先問）
-    finish:function(m,score,max,wrong,opt){
-      log(m,'完成');
-      pend={q:pickQ(),mode:m};
-      pendTimer=setTimeout(fire,(opt&&opt.delay)||0);
+    finish:function(mode,score,max,wrong,opt){
+      var c=(cur&&cur.mode===mode)?cur:{mode:mode,id:sid(),t0:Date.now()};cur=null;
+      var due=Date.now()+((opt&&opt.delay)||0);
+      var d={ev:'完成',mode:String(mode||''),session:c.id};
+      if(STU){d.score=score;d.max=max;d.secs=Math.round((Date.now()-c.t0)/1000);d.wrong=clean(wrong).join('、')}
+      if(!LOG){post(d);return}
+      pend={q:pickQ(),mode:mode,session:c.id};
+      var timed=false;function go(){if(timed)return;timed=true;if(pend)pendTimer=setTimeout(fire,Math.max(0,due-Date.now()))}
+      if(STU){post(d,function(r){if(pend&&r&&r.q&&QS[r.q])pend.q=r.q;go()});setTimeout(go,4000)}
+      else{post(d);go()}
     },
+    // 還沒回答問卷就要離開時呼叫：有待答問卷就先問，答完再執行 next；沒有就回傳 false
     askNow:function(next){if(!pend)return false;pend.cb=next;fire();return true}
   };
 })();

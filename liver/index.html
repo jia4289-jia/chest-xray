@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>肝臟血流大冒險</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: atlas plate on the left (the diagram is the game board), a clinical chart-style side panel on the right; stacks on phones. */
+:root{
+  --bg:#F3F5F4; --paper:#FFFFFF; --ink:#1A2421; --muted:#5D6B66; --line:#D5DDDA;
+  --accent:#0F7A6C; --accent-soft:#DDF0EC;
+  --pv:#7A4BC4; --ha:#D23A3F; --hv:#2A6BD1; --liver:#B8674F; --organ:#C9B7A6;
+  --ok:#1C8A4A; --bad:#C62E2E; --hl:#F2B705;
+  --f-display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1513; --paper:#18211E; --ink:#E6EEEB; --muted:#9AABA5; --line:#2D3A36;
+  --accent:#3CC2AE; --accent-soft:#16332E;
+  --pv:#A783EA; --ha:#F06569; --hv:#5C95F0; --liver:#C9785E; --organ:#6B5D52;
+  --ok:#4CC27D; --bad:#F06363; --hl:#F7C843; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1513; --paper:#18211E; --ink:#E6EEEB; --muted:#9AABA5; --line:#2D3A36;
+  --accent:#3CC2AE; --accent-soft:#16332E;
+  --pv:#A783EA; --ha:#F06569; --hv:#5C95F0; --liver:#C9785E; --organ:#6B5D52;
+  --ok:#4CC27D; --bad:#F06363; --hl:#F7C843; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:900;font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:.02em;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+.tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:7px 16px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--paper)}
+button:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:1fr}}
+/* 手機：示意圖固定在畫面上方，點選或作答時一直看得到圖 */
+@media (max-width:860px){
+  .main>.plate{position:sticky;top:0;z-index:6;max-height:72vh;overflow-y:auto;padding:4px!important;margin:0 -10px;border-radius:0 0 12px 12px;box-shadow:0 8px 16px -10px rgba(0,0,0,.45)}
+  .main>.plate svg{max-height:52vh}
+  .main>.plate #ct{width:auto;max-width:100%;max-height:52vh;margin:0 auto}
+  .main>.plate .legend{flex-wrap:nowrap;overflow-x:auto;margin-bottom:2px;padding-bottom:2px}
+  .main>.plate .chip{flex:none}
+  .main>.plate .tip,.main>.plate .note{font-size:12px;line-height:1.45;margin:2px 4px 0}
+  .main>.plate .zoomBtn{display:block;position:absolute;right:8px;bottom:8px;z-index:2;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;opacity:.92;cursor:pointer}
+  .main>.plate.big{max-height:94vh}
+  .main>.plate.big svg,.main>.plate.big #ct{max-height:86vh}
+}
+.zoomBtn{display:none}
+.plate{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.chip i{width:18px;height:5px;border-radius:3px;display:inline-block}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--paper);font-weight:700}
+.chip.small{font-size:12px;padding:3px 10px}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.vessel{fill:none;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s,stroke-width .2s}
+.hit{fill:none;stroke:transparent;stroke-width:22;stroke-linecap:round;cursor:pointer}
+.hit:hover + .dummy{}
+.dim{opacity:.13}
+.vlabel{font-family:var(--f-body);font-size:13px;font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:4px;pointer-events:none}
+.olabel{font-family:var(--f-body);font-size:12.5px;fill:var(--muted);pointer-events:none}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:0}
+.panel h2{font-family:var(--f-display);font-size:22px;margin:0;line-height:1.3;text-wrap:balance}
+.panel h2 small{display:block;font-family:var(--f-mono);font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.panel p{margin:0}
+.syspill{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;color:var(--paper)}
+.facts{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.clin{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.clin b{color:var(--accent)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compare>div{border:1px solid var(--line);border-radius:10px;padding:10px}
+.compare h3{margin:0 0 4px;font-size:14px}
+.compare p{font-size:13px;color:var(--muted)}
+.big{font-family:var(--f-mono);font-size:26px;font-weight:500;color:var(--ink)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
+.steps li{font-size:13px;border:1px dashed var(--line);border-radius:8px;padding:3px 9px;color:var(--muted)}
+.steps li.done{border-style:solid;border-color:var(--ok);color:var(--ok);font-weight:700}
+.steps li.now{border-style:solid;border-color:var(--hl);color:var(--ink);font-weight:700}
+.fb{border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid var(--line)}
+.fb.ok{border-color:var(--ok);color:var(--ok)}
+.fb.bad{border-color:var(--bad);color:var(--bad)}
+.fb.neutral{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--paper);font:inherit;font-weight:700;padding:8px 16px;border-radius:10px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px 12px;border-radius:10px;cursor:pointer}
+.opts button.ok{border-color:var(--ok);background:var(--accent-soft);font-weight:700}
+.opts button.bad{border-color:var(--bad);color:var(--bad)}
+.opts button:disabled{cursor:default}
+.meter{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:1;margin-left:10px}
+.bar span{display:block;height:100%;background:var(--accent);transition:width .3s}
+.tip{font-size:13px;color:var(--muted)}
+@keyframes pulse{0%,100%{stroke-opacity:1}50%{stroke-opacity:.35}}
+.flash-bad{animation:pulse .3s 3}
+[hidden]{display:none!important}
+.steps li.miss{border-style:solid;border-color:var(--bad);color:var(--bad)}
+/* mascot 肝寶 */
+.mascot{display:flex;align-items:center;gap:10px}
+.mascot svg{width:86px;flex:none;overflow:visible}
+.bubble{position:relative;background:var(--accent-soft);border-radius:16px;padding:9px 13px;font-size:14px;font-weight:500;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:var(--accent-soft);border-left:0}
+@keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.06)}60%{transform:translateY(0) scale(1.06,.94)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-5deg)}75%{transform:translateX(5px) rotate(5deg)}}
+@keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#mascot.bounce{animation:bounce .55s ease 2}
+#mascot.shake{animation:shake .22s ease 3}
+#mascotBody{animation:idle 2.6s ease-in-out infinite}
+/* CT */
+.ctwrap{position:relative;background:#000;border-radius:10px;overflow:hidden}
+#ct{width:100%;height:auto;display:block}
+#ctFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.tl{margin-top:14px}
+.tl-track{position:relative;height:36px;background:var(--bg);border:1px solid var(--line);border-radius:999px}
+.tl-zone{position:absolute;top:3px;bottom:3px;border-radius:999px;opacity:.35}
+.tl-labels{position:relative;height:20px;font-size:11.5px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.tl-labels span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tl-drop{position:absolute;top:50%;width:28px;height:34px;margin:-19px 0 0 -14px}
+.tl-drop svg{width:100%;height:100%;overflow:visible}
+.ctstatus{min-height:3.2em;margin:10px 0 0;font-weight:500}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-weight:700;color:var(--muted);padding:7px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.thumbs figure{margin:0}.thumbs img{width:100%;border-radius:6px;display:block}
+.thumbs figcaption{font-size:12px;text-align:center;color:var(--muted);margin-top:3px}
+.btn.shutter{font-size:17px;padding:11px 22px;border-radius:999px}
+.phtabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.vessel{transition:none}.flash-bad{animation:none}#mascot.bounce,#mascot.shake,#mascotBody{animation:none}}
+</style>
+</head>
+<body>
+<!-- ===== 學習紀錄：遊玩次數、分數、滿意度（寫進雲端硬碟「臨床小遊戲數據」試算表） ===== -->
+<style>
+#gtSurvey{position:fixed;inset:0;z-index:9999;background:rgba(10,20,18,.82);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+#gtSurvey[hidden]{display:none}
+#gtSurvey .gtbox{background:var(--paper,#fff);color:var(--ink,#1a2421);border-radius:18px;max-width:440px;width:100%;padding:22px 16px 18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#gtSurvey .gtwho{font-size:13px;color:var(--muted,#5d6b66);margin:0}
+#gtSurvey h3{margin:6px 0 16px;font-size:20px;line-height:1.4}
+#gtSurvey .gtfaces{display:flex;gap:6px}
+#gtSurvey .gtfaces button{flex:1;min-width:0;border:1.5px solid var(--line,#d5ddda);background:transparent;border-radius:12px;padding:8px 2px 6px;font-size:28px;line-height:1.1;cursor:pointer;color:inherit;font-family:inherit}
+#gtSurvey .gtfaces button span{display:block;font-size:12px;margin-top:4px;color:var(--muted,#5d6b66)}
+#gtSurvey .gtfaces button:hover,#gtSurvey .gtfaces button:focus-visible{border-color:var(--accent,#0f7a6c);outline:none;background:var(--accent-soft,#ddf0ec)}
+#gtSurvey .gtfaces button:disabled{opacity:.5;cursor:default}
+#gtSurvey .gtwait{font-size:15px;color:var(--muted,#5d6b66);padding:18px 0}
+#gtSurvey .gtskip{margin-top:12px;background:none;border:0;color:var(--muted,#5d6b66);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px 10px}
+#gtSurvey .gtskip[hidden]{display:none}
+</style>
+<div id="gtSurvey" hidden role="dialog" aria-modal="true" aria-labelledby="gtQ"><div class="gtbox">
+  <p class="gtwho" id="gtWho"></p>
+  <h3 id="gtQ"></h3>
+  <div class="gtfaces" id="gtFaces"></div>
+  <button type="button" class="gtskip" id="gtSkip" hidden>略過</button>
+</div></div>
+<script>
+// 學習紀錄（一個網頁兩種模式）
+// 學生模式：網址帶個人班表發的身分票 ?u=&s= → 送到這個遊戲自己的 Apps Script（doPost 驗票後寫「臨床小遊戲數據」），問卷必填。
+// 公開模式：沒有身分票 → 匿名次數送到「臨床小遊戲_公開試玩版」，問卷可略過。PUB_LOG 留空就不記也不問。
+(function(){
+  var STU_LOG='https://script.google.com/macros/s/AKfycbys87_UdxA0ch_zNVYQvnJ4bWVPuRy19o-2EvSwxlns7XuoA1AGKBa_ahbAbTFPFi9SXQ/exec';
+  var PUB_LOG='';
+  var G='肝臟血流大冒險';
+  var QS={
+    fun:{q:'這次玩起來好玩嗎？',o:[['😣','很無聊'],['🙁','有點無聊'],['😐','普通'],['🙂','好玩'],['😄','超好玩']]},
+    help:{q:'對你認識肝臟血流有幫助嗎？',o:[['😣','沒幫助'],['🙁','幫助不大'],['😐','普通'],['🙂','有幫助'],['😄','很有幫助']]},
+    diff:{q:'這次的難度覺得？',o:[['😴','太簡單'],['🙂','有點簡單'],['👌','剛好'],['😬','有點難'],['🥵','太難']]}
+  };
+  // 讀身分票，讀完就從網址列拿掉（避免學生把帶票的網址分享出去），重新整理時從 sessionStorage 取回
+  var U='',S='';
+  try{
+    var p=new URLSearchParams(location.search);U=p.get('u')||'';S=p.get('s')||'';
+    if(U&&S){sessionStorage.setItem('gtUS',JSON.stringify([U,S]));p.delete('u');p.delete('s');
+      var q=p.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash);}
+    else{var t=JSON.parse(sessionStorage.getItem('gtUS')||'null');if(t){U=t[0];S=t[1]}}
+  }catch(e){}
+  var STU=!!(U&&S),LOG=STU?STU_LOG:PUB_LOG;
+  if(STU)QS.help.q='對你上臨床有幫助嗎？';
+  // 學生模式要讀回傳（伺服器挑這位學生最少被問的題目）；公開模式送出就好
+  function post(d,ok){
+    if(!LOG){if(ok)ok(null);return}
+    d.game=G;if(STU){d.u=U;d.s=S}
+    var opt={method:'POST',keepalive:!ok,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)};
+    if(!ok)opt.mode='no-cors';
+    try{fetch(LOG,opt).then(function(r){return ok?r.json():null}).then(function(x){if(ok)ok(x)},function(){if(ok)ok(null)})}catch(e){if(ok)ok(null)}
+  }
+  function sid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function pickQ(){var k=Object.keys(QS),i;try{i=(+localStorage.getItem('gtQi')||0);localStorage.setItem('gtQi',String(i+1))}catch(e){i=Math.floor(Math.random()*k.length)}return k[i%k.length]}
+  function clean(w){return(w||[]).map(function(x){return String(x).replace(/[、｜\n\r]/g,' ').slice(0,60)}).filter(Boolean)}
+  var box=document.getElementById('gtSurvey'),qEl=document.getElementById('gtQ'),fEl=document.getElementById('gtFaces'),skip=document.getElementById('gtSkip');
+  document.getElementById('gtWho').textContent=STU?'看結果前，點一下回答這一題 🙏':'幫我們改進，點一下就好（匿名）🙏';
+  skip.hidden=STU;
+  var cur=null,pend=null,pendTimer=null;
+  function fire(){if(!pend)return;var p=pend;pend=null;clearTimeout(pendTimer);ask(p.q,p.mode,p.session,p.cb)}
+  function ask(id,mode,session,after){
+    var Q=QS[id]||QS.fun;qEl.textContent=Q.q;
+    fEl.innerHTML=Q.o.map(function(o,i){return'<button type="button" data-v="'+(i+1)+'">'+o[0]+'<span>'+o[1]+'</span></button>'}).join('');
+    box.hidden=false;
+    var bs=fEl.querySelectorAll('button');
+    function done(){box.hidden=true;if(after)setTimeout(after,300)}
+    Array.prototype.forEach.call(bs,function(b){b.onclick=function(){
+      Array.prototype.forEach.call(bs,function(x){x.disabled=true});
+      post({type:'survey',q:id,v:+b.dataset.v,mode:String(mode||''),session:session});done();
+    }});
+    skip.onclick=done;
+  }
+  window.GT={
+    start:function(mode){cur={mode:mode,id:sid(),t0:Date.now()};post({ev:'開始',mode:String(mode||''),session:cur.id})},
+    // opt.delay：先看成果，幾毫秒後才跳問卷（期間按「再玩一次」會先問）
+    finish:function(mode,score,max,wrong,opt){
+      var c=(cur&&cur.mode===mode)?cur:{mode:mode,id:sid(),t0:Date.now()};cur=null;
+      var due=Date.now()+((opt&&opt.delay)||0);
+      var d={ev:'完成',mode:String(mode||''),session:c.id};
+      if(STU){d.score=score;d.max=max;d.secs=Math.round((Date.now()-c.t0)/1000);d.wrong=clean(wrong).join('、')}
+      if(!LOG){post(d);return}
+      pend={q:pickQ(),mode:mode,session:c.id};
+      var timed=false;function go(){if(timed)return;timed=true;if(pend)pendTimer=setTimeout(fire,Math.max(0,due-Date.now()))}
+      if(STU){post(d,function(r){if(pend&&r&&r.q&&QS[r.q])pend.q=r.q;go()});setTimeout(go,4000)}
+      else{post(d);go()}
+    },
+    // 還沒回答問卷就要離開時呼叫：有待答問卷就先問，答完再執行 next；沒有就回傳 false
+    askNow:function(next){if(!pend)return false;pend.cb=next;fire();return true}
+  };
+})();
+</script>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>肝臟血流大冒險</h1>
+      <p class="sub">兩組血管系統：入肝的「門靜脈＋肝動脈」雙重供血，與出肝的「肝靜脈→下腔靜脈」</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="遊戲模式">
+      <button role="tab" id="tab-explore" aria-selected="true" data-mode="explore">① 認識血管</button>
+      <button role="tab" id="tab-trace" aria-selected="false" data-mode="trace">② 血流接龍</button>
+      <button role="tab" id="tab-quiz" aria-selected="false" data-mode="quiz">③ 臨床挑戰</button>
+      <button role="tab" id="tab-ct" aria-selected="false" data-mode="ct">④ 三相 CT</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="plate" id="plateV" aria-label="肝臟血管示意圖">
+      <div class="legend" id="legend">
+        <button class="chip" id="f-all" data-filter="all" aria-pressed="true">全部顯示</button>
+        <button class="chip" id="f-pv" data-filter="pv" aria-pressed="false"><i style="background:var(--pv)"></i>入肝：門靜脈系統</button>
+        <button class="chip" id="f-ha" data-filter="ha" aria-pressed="false"><i style="background:var(--ha)"></i>入肝：肝動脈</button>
+        <button class="chip" id="f-hv" data-filter="hv" aria-pressed="false"><i style="background:var(--hv)"></i>出肝：肝靜脈系統</button>
+        <button class="chip small" id="t-label" aria-pressed="true">名稱標籤</button>
+        <button class="chip small" id="t-flow" aria-pressed="true">血流動畫</button>
+      </div>
+      <svg id="svg" viewBox="0 0 800 590" role="img" aria-label="肝臟、門靜脈、肝動脈、肝靜脈與下腔靜脈的正面示意圖">
+        <!-- organs -->
+        <g id="organs">
+          <path d="M60 210 C60 120 190 62 380 72 C540 80 700 108 748 170 C765 200 712 222 650 236 C570 254 505 306 432 346 C360 386 255 408 170 376 C95 346 60 280 60 210 Z" fill="var(--liver)" fill-opacity=".22" stroke="var(--liver)" stroke-width="2"/>
+          <line x1="352" y1="96" x2="258" y2="358" stroke="var(--muted)" stroke-dasharray="4 6" stroke-width="1.2"/>
+          <text class="olabel" x="150" y="140">右肝</text>
+          <text class="olabel" x="560" y="140">左肝</text>
+          <text class="olabel" x="270" y="374" font-size="11">Cantlie 線</text>
+          <ellipse cx="742" cy="468" rx="40" ry="28" fill="var(--organ)" fill-opacity=".55"/>
+          <text class="olabel" x="722" y="514">脾臟</text>
+          <rect x="378" y="560" width="120" height="26" rx="13" fill="var(--organ)" fill-opacity=".55"/>
+          <text class="olabel" x="396" y="578">小腸・大腸</text>
+          <rect x="300" y="2" width="100" height="22" rx="11" fill="var(--organ)" fill-opacity=".55"/>
+          <text class="olabel" x="322" y="18">右心房</text>
+        </g>
+        <g id="vessels"></g>
+        <g id="particles"></g>
+        <g id="labels"></g>
+        <g id="hits"></g>
+        <g id="fx" style="pointer-events:none"></g>
+      </svg>
+      <p class="tip" id="plateTip">點選任何一條血管，右側會顯示它的名稱、走向與臨床重點。</p>
+    </section>
+
+    <section class="plate" id="plateC" aria-label="腹部 CT 示意影像" hidden>
+      <div class="ctwrap"><canvas id="ct" width="720" height="600" aria-label="上腹部橫切面 CT 示意圖"></canvas><div id="ctFlash"></div></div>
+      <div id="ctBelow"></div>
+      <p class="note">畫出來的示意圖，不是真實病人影像。影像左側是病人的右側（R）。</p>
+    </section>
+
+    <aside class="panel" id="panel">
+      <div class="mascot">
+        <svg id="mascot" viewBox="0 0 120 84" aria-hidden="true">
+          <g id="mascotBody">
+            <path d="M8 40 C6 14 44 4 76 9 C102 13 117 24 113 38 C110 50 86 52 71 62 C56 73 34 81 21 71 C11 63 9 52 8 40Z" fill="var(--liver)"/>
+            <path d="M20 22 C30 13 46 10 58 11" stroke="#fff" stroke-opacity=".45" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <ellipse cx="37" cy="45" rx="6" ry="3.6" fill="#ff8fa3" fill-opacity=".75"/>
+            <ellipse cx="82" cy="44" rx="6" ry="3.6" fill="#ff8fa3" fill-opacity=".75"/>
+            <g id="face"></g>
+          </g>
+        </svg>
+        <div class="bubble" id="bubble" aria-live="polite"></div>
+      </div>
+      <div id="pc" aria-live="polite" style="display:flex;flex-direction:column;gap:14px"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg";
+var SYS={pv:{name:"入肝：門靜脈系統",color:"var(--pv)"},ha:{name:"入肝：肝動脈",color:"var(--ha)"},hv:{name:"出肝：肝靜脈系統",color:"var(--hv)"},mix:{name:"兩組系統交會處",color:"var(--accent)"}};
+// paths are drawn in the direction blood flows
+var V=[
+ {id:"smv",sys:"pv",w:9,name:"上腸繫膜靜脈",en:"Superior mesenteric vein, SMV",d:"M438 560 L424 502",lx:446,ly:540,
+  facts:["收集小腸與右半結腸的靜脈血，含剛吸收的營養與腸道毒素。","在胰臟頸部後方與脾靜脈匯合，形成門靜脈。"],
+  clin:"腸繫膜靜脈血栓會造成腸缺血，腹痛程度常與理學檢查不成比例。"},
+ {id:"spv",sys:"pv",w:8,name:"脾靜脈",en:"Splenic vein",d:"M708 474 C620 484 520 498 424 502",lx:600,ly:470,
+  facts:["收集脾臟、部分胃與胰臟的血液；下腸繫膜靜脈通常匯入脾靜脈。","沿胰臟背面走向右側，與上腸繫膜靜脈匯合。"],
+  clin:"胰臟炎或胰臟癌造成脾靜脈血栓 → 「左側（區域性）門脈高壓」，出現孤立性胃底靜脈曲張。"},
+ {id:"pv",sys:"pv",w:13,name:"門靜脈（主幹）",en:"Main portal vein",d:"M424 502 C420 432 412 362 404 306",lx:432,ly:410,
+  facts:["供應肝臟約 75% 的血流、約 50% 的氧氣。","與肝動脈、膽管一起走在肝十二指腸韌帶內，到肝門分左右支。","正常肝靜脈壓力梯度（HVPG）1–5 mmHg。"],
+  clin:"HVPG ≥10 mmHg 為臨床顯著門脈高壓，可出現食道靜脈曲張、腹水、脾腫大。"},
+ {id:"rpv",sys:"pv",w:10,name:"右門靜脈",en:"Right portal vein",d:"M404 306 C342 300 282 286 214 262",lx:230,ly:250,
+  facts:["於肝門分出，供應右肝（第 5–8 段）。","與肝動脈分支、膽管包在同一個 Glisson 鞘內，即「門脈三合體」。"],
+  clin:"大範圍肝切除前，可先做門靜脈栓塞（PVE）讓預留的殘肝先長大。"},
+ {id:"lpv",sys:"pv",w:9,name:"左門靜脈",en:"Left portal vein",d:"M404 306 C462 282 512 248 566 214",lx:520,ly:216,
+  facts:["供應左肝（第 2–4 段）；尾狀葉（第 1 段）由左右兩側共同供應。","臍部（umbilical portion）連接肝圓韌帶，出生前是臍靜脈的通道。"],
+  clin:"門脈高壓時臍旁靜脈重新開通，臍周出現放射狀靜脈曲張（海蛇頭 caput medusae）。"},
+ {id:"aorta",sys:"ha",w:12,name:"腹主動脈",en:"Abdominal aorta",d:"M528 370 L528 556",lx:540,ly:545,
+  facts:["穿過橫膈後成為腹主動脈，約在 T12 高度向前發出腹腔幹。"],
+  clin:"肝動脈的血最終來自這裡，所以肝動脈血是高壓、高含氧的動脈血。"},
+ {id:"celiac",sys:"ha",w:7,name:"腹腔幹",en:"Celiac trunk",d:"M528 432 L490 434",lx:470,ly:455,
+  facts:["分出三支：總肝動脈、脾動脈、左胃動脈。"],
+  clin:"腹腔幹狹窄時，可經胰十二指腸動脈弓由上腸繫膜動脈逆流供血。"},
+ {id:"cha",sys:"ha",w:6,name:"總肝動脈",en:"Common hepatic artery",d:"M490 434 L452 432",lx:0,ly:0,
+  facts:["向右走，分出胃十二指腸動脈（GDA）後，延續為固有肝動脈。"],
+  clin:"消化性潰瘍侵蝕十二指腸後壁時，最常出血的血管是胃十二指腸動脈。"},
+ {id:"pha",sys:"ha",w:6,name:"固有肝動脈",en:"Proper hepatic artery",d:"M452 432 C444 384 432 344 418 314",lx:448,ly:360,
+  facts:["供應肝臟約 25% 的血流，卻提供約 50% 的氧氣。","膽管幾乎只靠肝動脈供血。"],
+  clin:"肝移植後肝動脈血栓 → 膽管缺血、壞死，是嚴重的早期併發症。"},
+ {id:"rha",sys:"ha",w:5,name:"右肝動脈",en:"Right hepatic artery",d:"M418 314 C356 318 290 304 226 286",lx:250,ly:318,
+  facts:["供應右肝；膽囊動脈通常由右肝動脈分出。","解剖變異常見：約 10–15% 的人右肝動脈起自上腸繫膜動脈。"],
+  clin:"膽囊切除時需辨認 Calot 三角內的膽囊動脈，避免誤傷右肝動脈。"},
+ {id:"lha",sys:"ha",w:5,name:"左肝動脈",en:"Left hepatic artery",d:"M418 314 C476 298 524 266 574 236",lx:560,ly:262,
+  facts:["供應左肝；部分人有起自左胃動脈的「替代或副左肝動脈」。"],
+  clin:"肝腫瘤經動脈化學栓塞（TACE）就是利用腫瘤主要由肝動脈供血的特性。"},
+ {id:"sinus",sys:"mix",w:0,name:"肝竇（肝小葉）",en:"Hepatic sinusoids",d:"",lx:0,ly:0,
+  facts:["門靜脈血與肝動脈血在肝竇匯合、混合。","血液由小葉周邊的門脈三合體，流過肝細胞，流向小葉中央的中央靜脈。","中央靜脈逐級匯合成肝靜脈，進入出肝系統。"],
+  clin:"這裡是入肝與出肝兩組系統的交會點。肝硬化時肝竇纖維化、阻力上升，就是「竇性」門脈高壓。"},
+ {id:"rhv",sys:"hv",w:10,name:"右肝靜脈",en:"Right hepatic vein",d:"M166 304 C214 222 284 142 340 102",lx:150,ly:210,
+  facts:["走在右前區與右後區之間，是 Couinaud 分段的縱向分界之一。","直接匯入下腔靜脈。肝靜脈沒有瓣膜。"],
+  clin:"肝靜脈出口阻塞稱為 Budd-Chiari 症候群：腹痛、肝腫大、腹水三聯症。"},
+ {id:"mhv",sys:"hv",w:9,name:"中肝靜脈",en:"Middle hepatic vein",d:"M262 346 C290 262 322 170 346 104",lx:186,ly:352,
+  facts:["走在 Cantlie 線（膽囊窩到下腔靜脈的連線）上，分隔左右肝。","多數人與左肝靜脈先匯合成共同幹再入下腔靜脈。"],
+  clin:"活體肝移植取右肝時，是否連同中肝靜脈一起取，會影響移植肝的靜脈回流。"},
+ {id:"lhv",sys:"hv",w:8,name:"左肝靜脈",en:"Left hepatic vein",d:"M610 190 C526 150 436 116 356 102",lx:470,ly:118,
+  facts:["分隔左外側區（第 2、3 段）與左內側區（第 4 段）。"],
+  clin:"TIPS 經頸靜脈進入肝靜脈（多為右肝靜脈），穿刺到門靜脈並放支架，讓門脈血繞過肝竇直接回流。"},
+ {id:"ivc",sys:"hv",w:15,name:"下腔靜脈",en:"Inferior vena cava, IVC",d:"M342 556 L346 330 L350 98 L350 26",lx:290,ly:470,
+  facts:["收集三條肝靜脈的血，穿過橫膈回到右心房。","肝後段下腔靜脈貼在肝臟背面（裸區）。"],
+  clin:"右心衰竭或縮窄性心包炎時壓力往回傳 → 充血性肝病（荳蔻肝 nutmeg liver），肝腫大、肝頸靜脈逆流陽性。"}
+];
+var byId={};V.forEach(function(v){byId[v.id]=v});
+var SINUS={x:478,y:168,r:22};
+
+// ------- build svg -------
+var gV=document.getElementById("vessels"),gP=document.getElementById("particles"),gL=document.getElementById("labels"),gH=document.getElementById("hits");
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+V.forEach(function(v){
+  if(v.id==="sinus"){
+    var g=el("g",{id:"v-sinus"},gV);
+    var pts=[];for(var i=0;i<6;i++){var a=Math.PI/3*i+Math.PI/6;pts.push((SINUS.x+SINUS.r*Math.cos(a)).toFixed(1)+","+(SINUS.y+SINUS.r*Math.sin(a)).toFixed(1))}
+    el("polygon",{points:pts.join(" "),fill:"var(--paper)",stroke:"var(--accent)","stroke-width":2.5},g);
+    for(var j=0;j<6;j++){var b=Math.PI/3*j;el("line",{x1:SINUS.x+17*Math.cos(b),y1:SINUS.y+17*Math.sin(b),x2:SINUS.x+4*Math.cos(b),y2:SINUS.y+4*Math.sin(b),stroke:"var(--accent)","stroke-width":1.4},g)}
+    el("circle",{cx:SINUS.x,cy:SINUS.y,r:3.5,fill:"var(--hv)"},g);
+    v.node=g;
+    var t=el("text",{class:"vlabel",x:SINUS.x+28,y:SINUS.y+5,fill:"var(--accent)"},gL);t.textContent="肝竇";v.label=t;
+    var h=el("circle",{cx:SINUS.x,cy:SINUS.y,r:30,fill:"transparent",style:"cursor:pointer","data-id":"sinus",tabindex:0,role:"button","aria-label":v.name},gH);
+    return;
+  }
+  var color=SYS[v.sys].color;
+  var p=el("path",{d:v.d,class:"vessel",stroke:color,"stroke-width":v.w,id:"v-"+v.id},gV);
+  v.node=p;v.len=p.getTotalLength();
+  if(v.lx){var tl=el("text",{class:"vlabel",x:v.lx,y:v.ly,fill:color},gL);tl.textContent=v.name.replace("（主幹）","");v.label=tl}
+  el("path",{d:v.d,class:"hit","data-id":v.id,tabindex:0,role:"button","aria-label":v.name},gH);
+});
+// particles: cute blood-cell / droplet characters
+var parts=[],INK="#2a1712";
+function cutie(v,r){
+  var g=el("g",{},gP);
+  if(v.sys==="ha"){el("circle",{r:r,fill:"#ff8a8f",stroke:"var(--paper)","stroke-width":1.3},g);el("circle",{r:r*.5,fill:"#ff6b72"},g)}
+  else{el("path",{d:"M0 "+(-r*1.55)+" C"+(r*.95)+" "+(-r*.45)+" "+r+" "+(r*.2)+" 0 "+r+" C"+(-r)+" "+(r*.2)+" "+(-r*.95)+" "+(-r*.45)+" 0 "+(-r*1.55)+"Z",fill:v.sys==="pv"?"#bf9cf5":"#8db8ff",stroke:"var(--paper)","stroke-width":1.3},g);
+    el("circle",{cx:-r*.35,cy:-r*.65,r:r*.18,fill:"#fff","fill-opacity":.8},g)}
+  el("circle",{cx:-r*.36,cy:-r*.05,r:Math.max(.9,r*.15),fill:INK},g);el("circle",{cx:r*.36,cy:-r*.05,r:Math.max(.9,r*.15),fill:INK},g);
+  el("path",{d:"M"+(-r*.22)+" "+(r*.3)+" q"+(r*.22)+" "+(r*.24)+" "+(r*.44)+" 0",stroke:INK,"stroke-width":.9,fill:"none","stroke-linecap":"round"},g);
+  return g;
+}
+V.forEach(function(v){if(!v.len)return;var n=Math.max(1,Math.round(v.len/72));var r=Math.max(5.6,Math.min(8,v.w*.6));
+  for(var i=0;i<n;i++)parts.push({v:v,o:(i+.5)/n,g:cutie(v,r),ph:Math.random()*6})});
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var flowOn=!reduce,t0=performance.now();
+function placeP(p,s,t){var pt=p.v.node.getPointAtLength(s);var bob=Math.sin(t*7+p.ph)*1.3,wig=Math.sin(t*5+p.ph)*8;
+  p.g.setAttribute("transform","translate("+pt.x.toFixed(1)+","+(pt.y+bob).toFixed(1)+") rotate("+wig.toFixed(1)+")")}
+function tick(now){
+  var t=(now-t0)/1000;
+  parts.forEach(function(p){var speed=p.v.sys==="ha"?80:p.v.sys==="pv"?42:50;placeP(p,((p.o*p.v.len)+t*speed)%p.v.len,t)});
+  if(flowOn)requestAnimationFrame(tick);
+}
+function placeStatic(){parts.forEach(function(p){placeP(p,p.o*p.v.len,0)})}
+placeStatic();if(flowOn)requestAnimationFrame(tick);
+gP.style.display=flowOn?"":"none";
+document.getElementById("t-flow").setAttribute("aria-pressed",flowOn?"true":"false");
+
+// ------- visual state -------
+var filter="all",highlight=null,doneSet={};
+function visibleSys(v){if(filter==="all")return true;if(v.sys==="mix")return true;return v.sys===filter}
+function render(){
+  V.forEach(function(v){
+    var vis=visibleSys(v);
+    v.node.classList.toggle("dim",!vis);
+    if(v.label)v.label.style.opacity=(labelsOn&&vis)?1:0;
+    if(v.len){v.node.setAttribute("stroke-width",(highlight===v.id||doneSet[v.id])?v.w+5:v.w);
+      v.node.setAttribute("stroke",highlight===v.id?"var(--hl)":SYS[v.sys].color)}
+    else{v.node.querySelector("polygon").setAttribute("stroke",(highlight==="sinus"||doneSet.sinus)?"var(--hl)":"var(--accent)")}
+  });
+  parts.forEach(function(p){p.g.style.opacity=visibleSys(p.v)?1:0});
+}
+var labelsOn=true;
+document.getElementById("legend").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.filter){filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+    if(mode==="explore"&&!highlight)showOverview();render()}
+  else if(b.id==="t-label"){labelsOn=!labelsOn;b.setAttribute("aria-pressed",labelsOn);render()}
+  else if(b.id==="t-flow"){flowOn=!flowOn;b.setAttribute("aria-pressed",flowOn);gP.style.display=flowOn?"":"none";if(flowOn){requestAnimationFrame(tick)}}
+});
+function flashBad(id){var v=byId[id];var n=v.len?v.node:v.node.querySelector("polygon");n.classList.remove("flash-bad");void n.getBoundingClientRect();n.classList.add("flash-bad");}
+
+gH.addEventListener("click",function(e){var id=e.target.getAttribute("data-id");if(id)onVessel(id)});
+gH.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){var id=e.target.getAttribute("data-id");if(id){e.preventDefault();onVessel(id)}}});
+
+// ------- panel -------
+var pc=document.getElementById("pc"),tip=document.getElementById("plateTip");
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function pill(sys){return '<span class="syspill" style="background:'+SYS[sys].color+'">'+SYS[sys].name+'</span>'}
+function vesselCard(v){
+  return '<p class="eyebrow">血管資料卡</p>'+pill(v.sys)+
+   '<h2>'+esc(v.name)+'<small>'+esc(v.en)+'</small></h2>'+
+   '<ul class="facts">'+v.facts.map(function(f){return"<li>"+esc(f)+"</li>"}).join("")+'</ul>'+
+   '<div class="clin"><b>臨床連結　</b>'+esc(v.clin)+'</div>';
+}
+
+// ------- mode: explore -------
+var mode="explore";
+function showOverview(){
+  pc.innerHTML='<p class="eyebrow">先看大局</p><h2>肝臟的兩組血管系統</h2>'+
+  '<div class="compare"><div><h3 style="color:var(--pv)">入肝（供血）</h3><p>門靜脈＋肝動脈，從肝門進入，分支後在肝竇匯合。</p></div>'+
+  '<div><h3 style="color:var(--hv)">出肝（回流）</h3><p>中央靜脈匯成三條肝靜脈，在肝臟上緣注入下腔靜脈。</p></div></div>'+
+  '<div class="compare"><div><p>門靜脈</p><div class="big">75%</div><p>血流 ・ 約 50% 氧氣</p></div><div><p>肝動脈</p><div class="big">25%</div><p>血流 ・ 約 50% 氧氣</p></div></div>'+
+  '<p class="tip">試試上方的分類按鈕，只顯示一組系統；或點「血流接龍」開始闖關。學完血管，記得去「三相 CT」看看這兩組血管怎麼幫我們診斷肝癌！</p>';
+}
+function exploreClick(id){highlight=id;var v0=byId[id];say("這是"+v0.name+"！屬於「"+SYS[v0.sys].name+"」喔～","wow");pc.innerHTML=vesselCard(byId[id])+'<div class="row"><button class="btn ghost" id="b-back">回到總覽</button></div>';
+  document.getElementById("b-back").onclick=function(){highlight=null;showOverview();render()};render()}
+
+// ------- mode: trace -------
+var HV3=["rhv","mhv","lhv"];
+var SCEN=[
+ {title:"一顆葡萄糖的旅程",story:"病人剛吃完早餐，小腸吸收了一顆葡萄糖。請依序點出它從腸道到右心房會經過的血管。",
+  steps:[["smv"],["pv"],["rpv","lpv"],["sinus"],HV3,["ivc"]],
+  stepNames:["上腸繫膜靜脈","門靜脈","左或右門靜脈","肝竇","任一肝靜脈","下腔靜脈"],
+  end:"完成！腸道吸收的物質會先經門靜脈送到肝臟處理，這就是「首渡效應」(first-pass effect)，也是很多口服藥生體可用率較低的原因。"},
+ {title:"一個氧分子的旅程",story:"含氧血從心臟出發，要去養活肝細胞和膽管。請依序點出它從腹主動脈到下腔靜脈的路線。",
+  steps:[["aorta"],["celiac"],["cha"],["pha"],["rha","lha"],["sinus"],HV3,["ivc"]],
+  stepNames:["腹主動脈","腹腔幹","總肝動脈","固有肝動脈","左或右肝動脈","肝竇","任一肝靜脈","下腔靜脈"],
+  end:"完成！肝動脈血流只佔約 25%，卻帶來約一半的氧氣。肝動脈與門靜脈之間有「肝動脈緩衝反應」：門靜脈血流下降時，肝動脈會擴張代償。"},
+ {title:"膽紅素回收任務",story:"脾臟破壞了老化的紅血球，產生非結合型膽紅素。請點出它被送到肝細胞處理的路徑。",
+  steps:[["spv"],["pv"],["rpv","lpv"],["sinus"]],
+  stepNames:["脾靜脈","門靜脈","左或右門靜脈","肝竇（肝細胞攝取）"],
+  end:"完成！肝細胞在肝竇旁攝取膽紅素並進行結合反應，再分泌到膽汁。這段路如果被門靜脈血栓擋住，脾臟會因回流受阻而腫大。"},
+ {title:"TIPS 小手術",story:"病人有難治性腹水。介入放射科醫師從頸靜脈放導管，要建立「門靜脈→肝靜脈」的分流。請依導管前進的方向點出：先進入下腔靜脈，再進肝靜脈，最後穿刺到門靜脈分支。",
+  steps:[["ivc"],["rhv","mhv","lhv"],["rpv","lpv"]],
+  stepNames:["下腔靜脈","肝靜脈（多為右肝靜脈）","門靜脈分支"],
+  end:"完成！支架放好後，門靜脈血可以繞過阻力高的肝竇直接流進肝靜脈，降低門脈壓。代價是更多毒素繞過肝臟，可能誘發肝腦病變。"}
+];
+var sc=0,st=0;
+function traceRender(msg,cls){
+  var s=SCEN[sc];
+  var stepsHtml='<ol class="steps">'+s.stepNames.map(function(n,i){return'<li class="'+(i<st?"done":i===st?"now":"")+'">'+(i<st?n:i===st?"？":"・・・")+'</li>'}).join("")+'</ol>';
+  var done=st>=s.steps.length;
+  pc.innerHTML='<p class="eyebrow">血流接龍 ・ 關卡 '+(sc+1)+' / '+SCEN.length+'</p><h2>'+esc(s.title)+'</h2><p>'+esc(s.story)+'</p>'+stepsHtml+
+   (msg?'<div class="fb '+(cls||"neutral")+'">'+esc(msg)+'</div>':'<div class="fb neutral">在左邊的圖上點出第 '+(st+1)+' 站。</div>')+
+   '<div class="row">'+(done&&sc<SCEN.length-1?'<button class="btn" id="b-next">下一關</button>':'')+
+   '<button class="btn ghost" id="b-reset">重新開始這關</button>'+(st>0||done?'':'<button class="btn ghost" id="b-hint">提示</button>')+'</div>';
+  var n=document.getElementById("b-next");if(n)n.onclick=function(){sc++;st=0;doneSet={};render();traceRender();say("第 "+(sc+1)+" 關："+SCEN[sc].title+"，出發！","wow")};
+  document.getElementById("b-reset").onclick=function(){st=0;doneSet={};render();traceRender()};
+  var h=document.getElementById("b-hint");if(h)h.onclick=function(){traceRender("提示：第一站是「"+s.stepNames[0]+"」。","neutral")};
+}
+function traceClick(id){
+  var s=SCEN[sc];if(st>=s.steps.length)return;
+  if(s.steps[st].indexOf(id)>=0){doneSet[id]=true;st++;render();var mp=vMid(id);burst(mp.x,mp.y,st>=s.steps.length?24:10);
+    if(st>=s.steps.length){say(sc===SCEN.length-1?"四關全破！你就是肝臟導航王 👑":"過關啦～好棒棒！按「下一關」繼續冒險！","happy");traceRender(s.end+(sc===SCEN.length-1?"　四關全破！可以挑戰「臨床挑戰」了。":""),"ok")}
+    else{say(["沒錯！","答對了～","繼續衝！","好厲害！"][st%4]+"下一站是哪裡呢？","happy");traceRender("正確，"+byId[id].name+"。繼續點下一站。","ok")}}
+  else{flashBad(id);var v=byId[id];
+    var why=v.sys!=="mix"&&s.steps[st].every(function(x){return byId[x].sys!==v.sys})?"它屬於「"+SYS[v.sys].name+"」，不是這一站。":"位置接近了，但順序不對。";
+    say("哎呀，走錯路了！小血球迷路了～","oops");traceRender("「"+v.name+"」不是下一站。"+why,"bad")}
+}
+
+// ------- mode: quiz -------
+var Q=[
+ {type:"click",q:"點出提供肝臟約 75% 血流的血管。",ans:["pv"],exp:"門靜脈提供約 75% 血流，但因為是缺氧的靜脈血，只提供約一半的氧氣。"},
+ {type:"mcq",q:"肝臟兩組入肝血管的「氧氣」貢獻大約是？",opts:["門靜脈 75%、肝動脈 25%","門靜脈 50%、肝動脈 50%","門靜脈 25%、肝動脈 75%","幾乎全部來自肝動脈"],a:1,exp:"血流比約 3:1，但肝動脈血含氧量高，所以氧氣貢獻大約各半。"},
+ {type:"click",q:"Budd-Chiari 症候群是哪一組血管的出口阻塞？點出其中任一條。",ans:["rhv","mhv","lhv","ivc"],exp:"Budd-Chiari 是肝靜脈流出道（肝靜脈到肝上段下腔靜脈）阻塞，屬於「出肝系統」，造成肝後性門脈高壓。"},
+ {type:"click",q:"點出走在 Cantlie 線上、把肝臟分成左右兩半的血管。",ans:["mhv"],exp:"中肝靜脈沿膽囊窩到下腔靜脈的 Cantlie 線走，是外科左右肝切除的分界。"},
+ {type:"click",q:"肝移植後若這條血管栓塞，最怕膽管缺血壞死。點出它（主幹或分支皆可）。",ans:["pha","rha","lha","cha"],exp:"膽管幾乎只靠肝動脈供血，所以肝動脈血栓是移植後最危險的血管併發症之一。"},
+ {type:"mcq",q:"門靜脈主幹由哪兩條靜脈匯合而成？",opts:["上腸繫膜靜脈＋脾靜脈","下腸繫膜靜脈＋腎靜脈","左胃靜脈＋脾靜脈","上腸繫膜靜脈＋下腔靜脈"],a:0,exp:"上腸繫膜靜脈與脾靜脈在胰臟頸部後方匯合；下腸繫膜靜脈通常先匯入脾靜脈。"},
+ {type:"click",q:"胰臟癌病人只有胃底靜脈曲張、肝功能正常。最可能是哪條血管栓塞？",ans:["spv"],exp:"脾靜脈血栓造成「左側門脈高壓」，脾臟血液改經短胃靜脈回流，形成孤立性胃靜脈曲張。"},
+ {type:"mcq",q:"門脈高壓時，下列哪一個不是門脈—體循環側枝循環的表現？",opts:["食道靜脈曲張","臍周海蛇頭","直腸靜脈曲張","下肢靜脈曲張"],a:3,exp:"門體側枝位在食道下段（左胃靜脈↔奇靜脈）、臍周（臍旁靜脈↔腹壁靜脈）、直腸（上直腸↔中下直腸靜脈）與後腹膜。下肢靜脈曲張與門脈系統無關。"},
+ {type:"mcq",q:"在肝小葉內，血液的流動方向是？",opts:["中央靜脈 → 肝竇 → 門脈三合體","門脈三合體 → 肝竇 → 中央靜脈","肝靜脈 → 肝竇 → 門靜脈","肝動脈 → 膽管 → 中央靜脈"],a:1,exp:"血液由周邊的門脈三合體進入肝竇，流向中央靜脈。膽汁方向剛好相反，往門脈區的膽管流。"},
+ {type:"click",q:"右心衰竭造成「荳蔻肝」，是壓力從哪條血管往回傳到肝臟？",ans:["ivc","rhv","mhv","lhv"],exp:"右心壓力經下腔靜脈、肝靜脈回傳，造成中央靜脈周圍（第 3 區）充血與壞死。"},
+ {type:"mcq",q:"TIPS 是在肝內建立哪兩組血管之間的通道？",opts:["肝動脈 ↔ 門靜脈","門靜脈 ↔ 肝靜脈","肝靜脈 ↔ 肝動脈","脾靜脈 ↔ 左腎靜脈"],a:1,exp:"TIPS 讓門靜脈血直接流入肝靜脈，繞過高阻力的肝竇來降壓。脾靜脈↔左腎靜脈是外科的遠端脾腎分流術。"},
+ {type:"click",q:"經動脈化學栓塞（TACE）治療肝癌，導管要打進哪一組血管？點出一條。",ans:["pha","rha","lha"],exp:"肝細胞癌主要由肝動脈供血，正常肝實質主要靠門靜脈，所以從肝動脈栓塞可以「餓死」腫瘤又保留正常肝。"}
+];
+var qi=0,score=0,answered=false,firstTry=true,qWrong=[];
+function qLabel(i){return"第"+(i+1)+"題 "+Q[i].q.slice(0,22)}
+function quizRender(fb,cls){
+  var q=Q[qi];
+  var h='<div class="meter"><span>第 '+(qi+1)+' / '+Q.length+' 題 ・ 得分 '+score+'</span><div class="bar"><span style="width:'+(qi/Q.length*100)+'%"></span></div></div>'+
+   '<p class="eyebrow">'+(q.type==="click"?"點圖作答":"選擇題")+'</p><h2>'+esc(q.q)+'</h2>';
+  if(q.type==="mcq")h+='<div class="opts">'+q.opts.map(function(o,i){return'<button data-i="'+i+'" id="opt-'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
+  else h+='<p class="tip">在左邊的圖上點選血管。</p>';
+  if(fb)h+='<div class="fb '+cls+'">'+esc(fb)+'</div>';
+  if(answered)h+='<div class="row"><button class="btn" id="b-qnext">'+(qi<Q.length-1?"下一題":"看結果")+'</button></div>';
+  pc.innerHTML=h;
+  if(q.type==="mcq"){pc.querySelectorAll(".opts button").forEach(function(b){b.onclick=function(){mcqPick(+b.dataset.i)};
+    if(answered){b.disabled=true;if(+b.dataset.i===q.a)b.classList.add("ok")}})}
+  var n=document.getElementById("b-qnext");if(n)n.onclick=function(){qi++;answered=false;firstTry=true;highlight=null;doneSet={};render();if(qi>=Q.length)quizEnd();else quizRender()};
+}
+function mcqPick(i){if(answered)return;var q=Q[qi];answered=true;
+  if(i===q.a){score++;say("答對了！你好聰明～","happy");quizRender("答對！"+q.exp,"ok")}
+  else{qWrong.push(qLabel(qi));say("沒關係～看一下解析，下次就會了！","oops");quizRender("正確答案是「"+q.opts[q.a]+"」。"+q.exp,"bad");var b=document.getElementById("opt-"+i);if(b)b.classList.add("bad")}}
+function quizClick(id){var q=Q[qi];if(answered||q.type!=="click")return;
+  if(q.ans.indexOf(id)>=0){if(firstTry)score++;answered=true;highlight=id;render();var mp=vMid(id);burst(mp.x,mp.y,14);say(firstTry?"一次就點中！太神啦～":"找到了！","happy");quizRender((firstTry?"答對！":"這次對了（不計分）。")+"「"+byId[id].name+"」。"+q.exp,"ok")}
+  else{flashBad(id);if(firstTry){firstTry=false;qWrong.push(qLabel(qi))}say("不是這條喔～再找找看！","oops");
+    quizRender("「"+byId[id].name+"」不對，再找找看。提示：答案屬於「"+SYS[byId[q.ans[0]].sys].name+"」。","bad")}}
+function quizEnd(){
+  var pct=Math.round(score/Q.length*100);
+  var verdict=pct>=90?"肝膽科主治等級！":pct>=70?"住院醫師水準，再熟悉一下細節。":pct>=50?"實習醫學生，回頭用「認識血管」複習。":"先從「認識血管」和「血流接龍」開始吧。";
+  pc.innerHTML='<p class="eyebrow">臨床挑戰結果</p><h2>'+score+' / '+Q.length+' 題答對</h2><div class="big">'+pct+'%</div><p>'+verdict+'</p>'+
+   '<div class="row"><button class="btn" id="b-again">再挑戰一次</button><button class="btn ghost" id="b-toct">下一站：三相 CT</button></div>';
+  document.getElementById("b-toct").onclick=function(){setMode("ct")};say(pct>=70?"太厲害了！要不要挑戰三相 CT？":"再玩一次一定更好～",pct>=70?"happy":"normal");
+  document.getElementById("b-again").onclick=function(){qi=0;score=0;answered=false;firstTry=true;qWrong=[];GT.start("臨床挑戰");quizRender()};
+  GT.finish("臨床挑戰",score,Q.length,qWrong);
+}
+
+// ------- mascot 肝寶 & effects -------
+var mascotSvg=document.getElementById("mascot"),bubble=document.getElementById("bubble"),face=document.getElementById("face");
+var FACES={
+ normal:'<circle cx="47" cy="34" r="4.2" fill="#2a1712"/><circle cx="73" cy="34" r="4.2" fill="#2a1712"/><circle cx="48.6" cy="32.4" r="1.5" fill="#fff"/><circle cx="74.6" cy="32.4" r="1.5" fill="#fff"/><path d="M54 43 q6 6 12 0" stroke="#2a1712" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+ happy:'<path d="M41 35 q6 -8 12 0 M67 35 q6 -8 12 0" stroke="#2a1712" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M51 41 q9 13 18 0 z" fill="#2a1712"/><path d="M55.5 46.5 q4.5 3.5 9 0" fill="#ff8fa3"/>',
+ oops:'<path d="M42 30 l8 4 l-8 4 M78 30 l-8 4 l8 4" stroke="#2a1712" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="60" cy="46" rx="4" ry="5" fill="#2a1712"/><path d="M92 16 q5 8 0 12 q-5 -4 0 -12z" fill="#7cc0ff"/>',
+ wow:'<circle cx="47" cy="33" r="6.5" fill="#fff" stroke="#2a1712" stroke-width="2"/><circle cx="73" cy="33" r="6.5" fill="#fff" stroke="#2a1712" stroke-width="2"/><circle cx="48" cy="34" r="3.2" fill="#2a1712"/><circle cx="74" cy="34" r="3.2" fill="#2a1712"/><ellipse cx="60" cy="47" rx="4.5" ry="5.5" fill="#2a1712"/>'
+};
+function say(text,mood){face.innerHTML=FACES[mood||"normal"];bubble.textContent=text;
+  mascotSvg.classList.remove("bounce","shake");void mascotSvg.getBoundingClientRect();
+  if(mood==="happy"||mood==="wow")mascotSvg.classList.add("bounce");else if(mood==="oops")mascotSvg.classList.add("shake")}
+var gFx=document.getElementById("fx");
+function burst(x,y,n){if(reduce||!gFx.animate&&!Element.prototype.animate)return;n=n||12;
+  var cols=["#f7c843","#bf9cf5","#ff8a8f","#8db8ff","#ff8fb1","#5fd3b8"];
+  for(var i=0;i<n;i++){var g=el("g",{transform:"translate("+x+","+y+")"},gFx);var heart=i%2===0;
+    var sh=el("path",{d:heart?"M0 4 C-8 -3 -4 -10 0 -5 C4 -10 8 -3 0 4Z":"M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z",fill:cols[i%cols.length]},g);
+    var a=Math.random()*Math.PI*2,d=34+Math.random()*46;
+    var an=sh.animate([{transform:"translate(0px,0px) scale(.3)",opacity:1},{transform:"translate("+(Math.cos(a)*d).toFixed(1)+"px,"+(Math.sin(a)*d-18).toFixed(1)+"px) scale(1.4)",opacity:0}],{duration:700+Math.random()*400,easing:"cubic-bezier(.2,.7,.3,1)"});
+    an.onfinish=(function(g){return function(){g.remove()}})(g)}}
+function vMid(id){if(id==="sinus")return{x:SINUS.x,y:SINUS.y};var v=byId[id];return v.node.getPointAtLength(v.len/2)}
+
+// ------- mode: CT -------
+var KF={
+ aorta:[[0,.32],[12,.32],[22,.95],[32,1],[45,.85],[70,.68],[180,.52],[300,.46]],
+ pv:[[0,.32],[25,.33],[40,.62],[60,.92],[80,.9],[180,.62],[300,.52]],
+ liver:[[0,.46],[25,.47],[40,.52],[65,.82],[90,.82],[180,.66],[300,.6]],
+ spleen:[[0,.44],[20,.48],[32,.85],[60,.82],[180,.62],[300,.56]],
+ ivc:[[0,.32],[40,.34],[70,.6],[100,.68],[300,.52]],
+ kc:[[0,.42],[18,.5],[30,.97],[60,.88],[180,.66],[300,.6]],
+ km:[[0,.42],[30,.46],[60,.86],[180,.68],[300,.62]],
+ hcc:[[0,.4],[18,.43],[30,.97],[40,.97],[55,.68],[70,.54],[180,.45],[300,.42]]
+};
+function kf(a,t){if(t<=a[0][0])return a[0][1];for(var i=1;i<a.length;i++){if(t<=a[i][0]){var p=a[i-1],q=a[i];return p[1]+(q[1]-p[1])*(t-p[0])/(q[0]-p[0])}}return a[a.length-1][1]}
+function phv(t){var o={};for(var k in KF)o[k]=kf(KF[k],t);o.hetero=t>18&&t<50?Math.sin((t-18)/32*Math.PI):0;o.cap=t<55?0:Math.min(1,(t-55)/100);return o}
+var tintOn=true;
+function g2(v,base){var d=Math.max(0,Math.min(1,(v-.16)/.82)),c=d*255;
+  if(tintOn&&base!=null){var e=Math.max(0,Math.min(1,(v-base-.04)/.4))*.9;return"rgb("+Math.round(c+(255-c)*e)+","+Math.round(c+(206-c)*e)+","+Math.round(c+(60-c)*e)+")"}
+  c=Math.round(c);return"rgb("+c+","+c+","+c+")"}
+var ct=document.getElementById("ct"),cx=ct.getContext("2d"),ctBelow=document.getElementById("ctBelow");
+var noise=document.createElement("canvas");noise.width=360;noise.height=300;
+(function(){var nc=noise.getContext("2d"),id=nc.createImageData(360,300);for(var i=0;i<id.data.length;i+=4){var v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=24}nc.putImageData(id,0,0)})();
+var LIVER_PATH=new Path2D("M40 128 C38 76 100 48 172 54 C212 58 232 72 222 92 C208 108 178 112 162 132 C150 152 152 190 132 220 C104 242 62 226 50 196 C42 176 41 152 40 128 Z");
+function ell(x,y,rx,ry){cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,Math.PI*2);cx.fill()}
+function seg2(a,b,c2,d){cx.beginPath();cx.moveTo(a,b);cx.lineTo(c2,d);cx.stroke()}
+function drawCT(P,les,label){
+  var c=cx;c.setTransform(2,0,0,2,0,0);c.fillStyle="#000";c.fillRect(0,0,360,300);
+  c.fillStyle=g2(.3);ell(180,152,162,122);c.fillStyle=g2(.2);ell(180,152,157,117);
+  c.fillStyle=g2(.42);ell(180,152,147,107);c.fillStyle=g2(.21);ell(180,152,139,99);
+  var B=phv(0);c.fillStyle=g2(P.liver,B.liver);c.fill(LIVER_PATH);
+  c.strokeStyle=g2(P.pv,B.pv);c.lineCap="round";c.lineWidth=5;seg2(138,128,96,110);c.lineWidth=4;seg2(138,128,120,92);
+  c.fillStyle=g2(P.pv,B.pv);ell(138,128,13,9);
+  c.fillStyle=g2(P.ivc,B.ivc);ell(152,172,11,9);
+  c.fillStyle=g2(.33);ell(250,100,40,28);c.save();c.beginPath();c.ellipse(250,100,40,28,0,0,Math.PI*2);c.clip();c.fillStyle=g2(.03);c.fillRect(200,60,100,32);c.restore();
+  c.save();c.translate(292,182);c.rotate(-.45);c.beginPath();c.ellipse(0,0,26,44,0,0,Math.PI*2);c.fillStyle=g2(P.spleen,B.spleen);c.fill();
+  if(P.hetero>0){c.clip();c.strokeStyle=g2(P.spleen-.32*P.hetero,B.spleen);c.lineWidth=4;for(var i=-50;i<50;i+=11){c.beginPath();c.moveTo(-30,i);c.quadraticCurveTo(0,i+9,30,i);c.stroke()}}
+  c.restore();
+  c.fillStyle=g2(P.kc,B.kc);ell(252,228,17,23);c.fillStyle=g2(P.km,B.km);ell(256,228,8,13);
+  c.fillStyle=g2(.92);ell(182,222,21,19);c.fillStyle=g2(.7);ell(182,222,15,13);
+  c.fillStyle=g2(.92);c.beginPath();c.moveTo(170,240);c.lineTo(194,240);c.lineTo(182,264);c.closePath();c.fill();
+  c.fillStyle=g2(P.aorta,B.aorta);ell(200,190,11,11);
+  if(les)drawLesion(les,P);
+  c.globalAlpha=.6;c.drawImage(noise,0,0);c.globalAlpha=1;
+  c.fillStyle="#fff";c.font="600 11px 'IBM Plex Mono',monospace";c.fillText("R",12,156);c.fillText("L",340,156);
+  if(label){c.font="700 13px 'Noto Sans TC',sans-serif";c.fillText(label,12,22)}
+}
+function mosaic(x,y,r,v,a,base){for(var i=0;i<9;i++){cx.fillStyle=g2(v+(i%2?a:-a),base);cx.beginPath();cx.arc(x+Math.sin(i*2.1)*r*.5,y+Math.cos(i*1.7)*r*.5,r*.32,0,Math.PI*2);cx.fill()}}
+function ring(x,y,r,v,w,alpha,base){cx.globalAlpha=alpha==null?1:alpha;cx.strokeStyle=g2(v,base);cx.lineWidth=w;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.stroke();cx.globalAlpha=1}
+var LES={hcc:{nc:.4,art:.97,pv:.55,del:.45},fnh:{nc:.44,art:1,pv:.82,del:.66},met:{nc:.34,art:.37,pv:.4,del:.45},cyst:{nc:.16,art:.16,pv:.16,del:.16},hem:{nc:.32,art:.34,pv:.46,del:.7}};
+function drawLesion(L,P){var B0=phv(0),c=cx,x=L.x,y=L.y,r=L.r,t=L.type,ph=L.ph;
+  c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();
+  if(t==="hccT"){var hb=KF.hcc[0][1];c.fillStyle=g2(P.hcc,hb);c.fillRect(x-r,y-r,2*r,2*r);mosaic(x,y,r,P.hcc,.03,hb);c.restore();if(P.cap>0)ring(x,y,r,P.liver+.14,2.8,P.cap,B0.liver);return}
+  var lb=LES[t].nc;c.fillStyle=g2(LES[t][ph],lb);c.fillRect(x-r,y-r,2*r,2*r);
+  if(t==="hcc"&&ph==="art")mosaic(x,y,r,.97,.035,lb);
+  if(t==="hem"&&(ph==="art"||ph==="pv")){var k=ph==="pv";c.fillStyle=g2(k?P.pv+.04:P.aorta,lb);
+    for(var i=0;i<7;i++){var a=i/7*Math.PI*2+.3,rr=r-(k?7:4);c.beginPath();c.arc(x+Math.cos(a)*rr,y+Math.sin(a)*rr,k?7.5:4.2,0,Math.PI*2);c.fill()}}
+  if(t==="fnh"){var sc={nc:.4,art:.42,pv:.5,del:.8}[ph];c.strokeStyle=g2(sc,.4);c.lineWidth=2.4;c.lineCap="round";
+    for(var j=0;j<5;j++){var b=j/5*Math.PI*2;seg2(x,y,x+Math.cos(b)*r*.55,y+Math.sin(b)*r*.55)}c.fillStyle=g2(sc,.4);c.beginPath();c.arc(x,y,3.6,0,Math.PI*2);c.fill()}
+  c.restore();
+  if(t==="met"&&ph!=="nc")ring(x,y,r-2,{art:.78,pv:.74,del:.58}[ph],4,null,lb);
+  if(t==="hcc"&&(ph==="pv"||ph==="del"))ring(x,y,r,P.liver+(ph==="del"?.16:.09),ph==="del"?3:2,null,B0.liver);
+}
+function ctFlash(){var f=document.getElementById("ctFlash");if(f.animate&&!reduce)f.animate([{opacity:.9},{opacity:0}],{duration:380,easing:"ease-out"})}
+var DROP='<svg viewBox="-14 -20 28 34"><path d="M0 -17 C10 -5 12 2 0 12 C-12 2 -10 -5 0 -17Z" fill="#f7c843" stroke="#2a1712" stroke-width="1.2"/><circle cx="-4" cy="0" r="1.8" fill="#2a1712"/><circle cx="4" cy="0" r="1.8" fill="#2a1712"/><path d="M-3 4 q3 3 6 0" stroke="#2a1712" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-7" cy="3.5" rx="2.2" ry="1.3" fill="#ff8fa3"/><ellipse cx="7" cy="3.5" rx="2.2" ry="1.3" fill="#ff8fa3"/></svg>';
+var ctSub="timer";
+function segHtml(){return'<div class="seg"><button id="s-timer" aria-pressed="'+(ctSub==="timer")+'">打藥計時</button><button id="s-lq" aria-pressed="'+(ctSub==="lq")+'">抓 HCC</button></div>'}
+function bindSeg(){document.getElementById("s-timer").onclick=function(){ctSub="timer";timerReset()};document.getElementById("s-lq").onclick=function(){ctSub="lq";tm.run=false;lqStart()}}
+
+// timer sub-game
+var TG=[{name:"動脈相",lo:25,hi:42,best:"30–40 秒"},{name:"門脈相",lo:60,hi:85,best:"60–80 秒"},{name:"延遲相",lo:180,hi:300,best:"3–5 分"}];
+var tm={run:false,t:0,last:0,ti:0,shots:[]};
+function tx(t){t=Math.max(0,Math.min(320,t));return t<=120?t/120*.6:.6+(t-120)/200*.4}
+function phaseName(t){if(t<15)return"顯影劑還沒到";if(t<25)return"早期動脈相";if(t<=42)return"晚期動脈相";if(t<60)return"動脈相→門脈相之間";if(t<=85)return"門脈相";if(t<180)return"門脈相→延遲相之間";return"延遲相"}
+function story(t){if(t<=0)return"按「注射顯影劑」，小碘就會從手臂靜脈出發。";
+  if(t<14)return"小碘從手臂靜脈出發，正在回心臟、穿過肺臟的路上～";
+  if(t<25)return"小碘被心臟打進主動脈！先衝向全身的動脈。";
+  if(t<=42)return"動脈相！小碘擠滿肝動脈。只吃肝動脈血的 HCC 先亮起來，脾臟也出現斑馬紋。";
+  if(t<60)return"小碘從腸子和脾臟繞回來，正排隊匯進門靜脈⋯";
+  if(t<=85)return"門脈相！小碘從門靜脈灌滿整個肝臟，肝臟最亮；HCC 裡的小碘已經開始溜走。";
+  if(t<180)return"小碘在全身慢慢平均分佈，等一下就是延遲相⋯（時間快轉中）";
+  return"延遲相！HCC 裡的小碘跑光光（washout），只剩外圍一圈包膜還亮著。"}
+function timerBelow(){ctBelow.innerHTML='<div class="phtabs"><button class="chip small" id="t-tint" aria-pressed="'+tintOn+'"><i style="background:#f7c843"></i>顯影劑上色</button><span class="tip">黃色＝吃到顯影劑變亮的地方，越黃越亮</span></div><div class="tl"><div class="tl-track">'+
+  TG.map(function(g,i){return'<div class="tl-zone" style="left:'+(tx(g.lo)*100)+'%;width:'+((tx(g.hi)-tx(g.lo))*100)+'%;background:'+["var(--ha)","var(--pv)","var(--hv)"][i]+'"></div>'}).join("")+
+  '<div class="tl-drop" id="tlDrop">'+DROP+'</div></div><div class="tl-labels">'+
+  [[0,"0"],[30,"30 s"],[70,"70 s"],[120,"2 分"],[240,"4 分"]].map(function(a){return'<span style="left:'+(tx(a[0])*100)+'%">'+a[1]+'</span>'}).join("")+
+  '</div></div><p class="ctstatus" id="ctStatus"></p>';bindTint(drawTimer)}
+function bindTint(redraw){var b=document.getElementById("t-tint");b.onclick=function(){tintOn=!tintOn;b.setAttribute("aria-pressed",tintOn);redraw()}}
+function drawTimer(){var P=phv(tm.t);drawCT(P,{type:"hccT",x:88,y:150,r:20},tm.t>0?"t = "+Math.round(tm.t)+" s ・ "+phaseName(tm.t):"平掃（還沒打藥）");
+  var d=document.getElementById("tlDrop");if(d)d.style.left=(tx(tm.t)*100)+"%";var s=document.getElementById("ctStatus");if(s)s.textContent=story(tm.t)}
+function timerReset(){tm={run:false,t:0,last:0,ti:0,shots:[]};GT.start("三相CT 打藥計時");timerBelow();drawTimer();timerPanel();
+  say("今天幫肝硬化病人照三相 CT！小碘會先跑肝動脈、再跑門靜脈，看準時間軸的色塊按快門喔～","wow")}
+function timerPanel(){var g=TG[tm.ti];
+  pc.innerHTML=segHtml()+'<p class="eyebrow">三相 CT ・ 打藥計時</p><h2>幫 HCC 病人拍三相 CT</h2><p>只打一次顯影劑，要在三個時間點各按一次快門。時間會快轉：前 2 分鐘 6 倍速，之後 30 倍速。</p>'+
+   '<ol class="steps">'+TG.map(function(x,i){var s=tm.shots[i];return'<li class="'+(s?(s.ok?"done":"miss"):(i===tm.ti?"now":""))+'">'+x.name+' '+x.best+(s?(s.ok?" ✓":" ✗"):"")+'</li>'}).join("")+'</ol>'+
+   '<div class="row">'+(!tm.run&&!tm.shots.length&&tm.t===0?'<button class="btn shutter" id="b-inject">注射顯影劑</button>':'')+
+   (tm.run?'<button class="btn shutter" id="b-shoot">喀嚓！拍'+g.name+'</button>':'')+
+   '<button class="btn ghost" id="b-treset">重來</button></div>';
+  bindSeg();
+  var i=document.getElementById("b-inject");if(i)i.onclick=function(){tm.run=true;tm.last=performance.now();timerPanel();say("注射！小碘出發囉～咻！","happy");requestAnimationFrame(tmLoop)};
+  var s=document.getElementById("b-shoot");if(s)s.onclick=shoot;
+  document.getElementById("b-treset").onclick=timerReset}
+function tmLoop(now){if(!tm.run||mode!=="ct"||ctSub!=="timer")return;var dt=Math.min(.1,(now-tm.last)/1000);tm.last=now;tm.t+=dt*(tm.t<120?6:30);
+  drawTimer();
+  if(tm.ti<TG.length&&tm.t>TG[tm.ti].hi){var g=TG[tm.ti];tm.shots.push({g:g,t:tm.t,ok:false,img:ct.toDataURL("image/png")});tm.ti++;
+    if(tm.ti>=TG.length){tm.run=false;tmFinish();return}
+    timerPanel();say("哎呀～"+g.name+"的時間窗過了，系統幫你自動補拍一張。下一相要抓緊！","oops")}
+  requestAnimationFrame(tmLoop)}
+function shoot(){if(!tm.run)return;var g=TG[tm.ti],t=tm.t;ctFlash();
+  if(t<g.lo){say("太早啦！現在是「"+phaseName(t)+"」，小碘還沒準備好"+g.name+"。這張不算，再等一下～","oops");return}
+  tm.shots.push({g:g,t:t,ok:true,img:ct.toDataURL("image/png")});tm.ti++;
+  if(tm.ti>=TG.length){tm.run=false;tmFinish();return}
+  say(["喀嚓！完美的動脈相，HCC 亮晶晶！","讚！門脈相拍到了，肝臟最亮的時候～","好"][tm.ti-1]+"（"+Math.round(t)+" 秒）","happy");timerPanel()}
+function tmFinish(){var n=tm.shots.filter(function(s){return s.ok}).length;
+  pc.innerHTML=segHtml()+'<p class="eyebrow">三相 CT ・ 結果</p><h2>拍到 '+n+' / 3 個正確時相</h2>'+
+   '<div class="thumbs">'+tm.shots.map(function(s){return'<figure><img src="'+s.img+'" alt="'+s.g.name+' CT 示意圖"><figcaption>'+s.g.name+' ・ '+Math.round(s.t)+' s '+(s.ok?"✓":"✗")+'</figcaption></figure>'}).join("")+'</div>'+
+   '<div class="clin"><b>看懂 HCC　</b>右肝那顆腫瘤：動脈相比肝臟亮（APHE），門脈相、延遲相反而變暗（washout），延遲相外圍還有一圈亮亮的包膜（capsule）。</div>'+
+   '<div class="clin"><b>為什麼？　</b>HCC 的血幾乎都來自肝動脈，小碘一到就亮；正常肝臟約 75% 吃門靜脈的血，要等門脈相才最亮，腫瘤就相對變暗。這就是第一關學到的「雙重血液供應」。</div>'+
+   '<div class="row"><button class="btn" id="b-again2">再打一次</button><button class="btn ghost" id="b-tolq">去「抓 HCC」</button></div>';
+  bindSeg();document.getElementById("b-again2").onclick=timerReset;document.getElementById("b-tolq").onclick=function(){ctSub="lq";lqStart()};
+  say(n===3?"三張都完美！你是放射科的明日之星 ✨":n>=1?"不錯喔！再試一次，把每一相都抓準～":"沒關係～盯著時間軸的色塊，再來一次！",n===3?"happy":n?"normal":"oops");
+  if(n===3)ctFlash()}
+
+// lesion sub-game
+var CASES=[
+ {type:"hcc",x:88,y:150,r:20,hist:"62 歲男性，B 型肝炎肝硬化，追蹤超音波發現一顆 2.5 公分肝腫瘤，AFP 上升。"},
+ {type:"hem",x:96,y:160,r:23,hist:"38 歲女性，健檢超音波意外發現高回音肝腫瘤，沒有肝病史。"},
+ {type:"fnh",x:90,y:142,r:21,hist:"27 歲女性，沒有症狀，影像偶然發現肝腫瘤，肝功能正常。"},
+ {type:"met",x:94,y:156,r:19,hist:"58 歲男性，一年前接受乙狀結腸癌手術，追蹤 CEA 上升。"},
+ {type:"cyst",x:92,y:150,r:18,hist:"45 歲女性，例行檢查，沒有任何症狀。"}
+];
+var DX=[{k:"hcc",n:"肝細胞癌（HCC）"},{k:"hem",n:"海綿狀血管瘤"},{k:"fnh",n:"局部結節增生（FNH）"},{k:"met",n:"轉移性腫瘤"},{k:"cyst",n:"單純肝囊腫"}];
+var EXPL={
+ hcc:"動脈相整顆變亮（非環狀 APHE），門脈相、延遲相比肝臟暗（washout），外圍有包膜。肝硬化病人身上 ≥2 公分加上這些特徵就是 LI-RADS 5，可以不用切片直接診斷。關鍵：HCC 幾乎只吃肝動脈的血，正常肝臟主要吃門靜脈。",
+ hem:"動脈相周邊出現一顆顆不連續的結節狀亮點，亮度跟主動脈一樣；之後慢慢往中心填滿（centripetal fill-in），延遲相整顆跟血管一樣亮。不會 washout。",
+ fnh:"動脈相非常均勻地亮，門脈相、延遲相跟肝臟差不多（iso），中央有星狀疤痕，延遲相時疤痕反而變亮。好發年輕女性，通常不需治療。",
+ met:"大腸直腸癌轉移通常是少血管性：每一相都比肝臟暗，周邊有一圈環狀強化（rim / target）。「環狀」亮和 HCC「整顆」亮是重要區別。",
+ cyst:"每一相都很暗、邊緣銳利，完全沒有強化，跟水一樣。沒有血管供應，小碘進不去。"};
+var PH={nc:[0,"平掃"],art:[35,"動脈相 35 s"],pv:[70,"門脈相 70 s"],del:[200,"延遲相 3 分"]};
+var lq={order:[],i:0,ph:"nc",score:0,ans:false};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function lqStart(){lq={order:shuffle(CASES.slice()),i:0,ph:"nc",score:0,ans:false,wrong:[]};GT.start("三相CT 抓HCC");lqBelow();lqDraw();lqRender();
+  say("這次換你當放射科醫師！切換四個時相，看腫瘤什麼時候亮、什麼時候暗～","wow")}
+function lqBelow(){ctBelow.innerHTML='<div class="phtabs">'+["nc","art","pv","del"].map(function(k){return'<button class="chip" data-ph="'+k+'" id="ph-'+k+'" aria-pressed="false">'+PH[k][1].split(" ")[0]+'</button>'}).join("")+
+  '<button class="chip small" id="t-tint" aria-pressed="'+tintOn+'"><i style="background:#f7c843"></i>顯影劑上色</button></div><p class="ctstatus">比一比右肝那顆圓圓的腫瘤和旁邊肝臟，每一相誰比較亮？</p>';
+  ctBelow.querySelectorAll("[data-ph]").forEach(function(b){b.onclick=function(){lq.ph=b.dataset.ph;lqDraw()}});bindTint(lqDraw)}
+function lqDraw(){var c=lq.order[lq.i];if(!c)return;var p=PH[lq.ph];drawCT(phv(p[0]),{type:c.type,ph:lq.ph,x:c.x,y:c.y,r:c.r},p[1]);
+  ctBelow.querySelectorAll("[data-ph]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.ph===lq.ph?"true":"false")})}
+function lqRender(fb,cls){var c=lq.order[lq.i];
+  pc.innerHTML=segHtml()+'<div class="meter"><span>病例 '+(lq.i+1)+' / '+lq.order.length+' ・ 得分 '+lq.score+'</span><div class="bar"><span style="width:'+(lq.i/lq.order.length*100)+'%"></span></div></div>'+
+   '<p class="eyebrow">抓 HCC</p><h2>這顆腫瘤是什麼？</h2><p>'+esc(c.hist)+'</p><div class="opts">'+DX.map(function(d){return'<button data-k="'+d.k+'" id="dx-'+d.k+'">'+d.n+'</button>'}).join("")+'</div>'+
+   (fb?'<div class="fb '+cls+'">'+esc(fb)+'</div>':'')+(lq.ans?'<div class="row"><button class="btn" id="b-lnext">'+(lq.i<lq.order.length-1?"下一個病例":"看結果")+'</button></div>':'');
+  bindSeg();
+  pc.querySelectorAll(".opts button").forEach(function(b){if(lq.ans){b.disabled=true;if(b.dataset.k===c.type)b.classList.add("ok")}b.onclick=function(){lqPick(b.dataset.k,b)}});
+  var n=document.getElementById("b-lnext");if(n)n.onclick=function(){lq.i++;lq.ans=false;lq.ph="nc";if(lq.i>=lq.order.length)lqEnd();else{lqDraw();lqRender();say("下一位病人來了～先從平掃看起！","normal")}}}
+function lqPick(k,b){if(lq.ans)return;var c=lq.order[lq.i];lq.ans=true;var name=DX.filter(function(d){return d.k===c.type})[0].n;
+  if(k===c.type){lq.score++;lqRender("答對！"+EXPL[c.type],"ok");say("答對了！"+name+"抓到啦～","happy")}
+  else{lq.wrong.push("病例："+name);lqRender("答案是「"+name+"」。"+EXPL[c.type],"bad");var x=document.getElementById("dx-"+k);if(x)x.classList.add("bad");say("差一點點！切到動脈相和門脈相再比比看～","oops")}}
+function lqEnd(){var n=lq.score,N=lq.order.length;
+  pc.innerHTML=segHtml()+'<p class="eyebrow">抓 HCC ・ 結果</p><h2>'+n+' / '+N+' 個病例判讀正確</h2>'+
+   '<div class="clin"><b>口訣　</b>HCC：動脈亮、門脈暗、包膜圈。血管瘤：周邊結節慢慢填滿。FNH：均勻亮＋中央疤。轉移：一圈環。囊腫：從頭暗到尾。</div>'+
+   '<div class="row"><button class="btn" id="b-lagain">再玩一次</button></div>';
+  bindSeg();document.getElementById("b-lagain").onclick=lqStart;GT.finish("三相CT 抓HCC",n,N,lq.wrong);
+  say(n===N?"全對！你的眼睛跟 CT 一樣厲害 ✨":n>=3?"很棒喔！再練一次就全對了～":"多看幾次動脈相和門脈相的差別，一定會越來越熟！",n===N?"happy":n>=3?"normal":"oops")}
+
+// ------- router -------
+function onVessel(id){if(mode==="ct")return;if(mode==="explore")exploreClick(id);else if(mode==="trace")traceClick(id);else quizClick(id)}
+function setMode(m){
+  tm.run=false;mode=m;highlight=null;doneSet={};
+  document.getElementById("plateV").hidden=m==="ct";document.getElementById("plateC").hidden=m!=="ct";
+  document.querySelectorAll(".tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.mode===m?"true":"false")});
+  if(m==="explore"){GT.start("認識血管");tip.textContent="點選任何一條血管，右側會顯示它的名稱、走向與臨床重點。";showOverview();say("嗨！我是肝寶～我身上有兩組血管：負責送血進來的，和負責把血送走的。點點看！","wow")}
+  else if(m==="trace"){GT.start("血流接龍");tip.textContent="依照右側的情境，按血流方向一站一站點出血管。可以關掉「名稱標籤」提高難度。";sc=0;st=0;traceRender();say("幫迷路的小分子找到回家的路吧！照血流方向一站一站點～","wow")}
+  else if(m==="quiz"){GT.start("臨床挑戰");qWrong=[];tip.textContent="作答時建議關掉「名稱標籤」，考驗自己認不認得位置。";qi=0;score=0;answered=false;firstTry=true;quizRender();say("臨床挑戰開始！12 題，加油加油～","wow")}
+  else{if(ctSub==="lq")lqStart();else timerReset()}
+  render();
+}
+document.querySelector(".tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setMode(b.dataset.mode)});
+setMode("explore");
+})();
+</script>
+<script>
+/* 手機：示意圖右下角「放大／縮小」按鈕 */
+(function(){document.querySelectorAll('.main>.plate').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='zoomBtn';b.textContent='⤢ 放大';b.setAttribute('aria-pressed','false');b.onclick=function(){var on=p.classList.toggle('big');b.textContent=on?'⤡ 縮小':'⤢ 放大';b.setAttribute('aria-pressed',on?'true':'false');if(on)p.scrollTop=0;};p.appendChild(b);});})();
+</script>
+</body>
+</html>
+
